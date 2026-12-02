@@ -270,7 +270,8 @@ router.patch('/:id/feature', protect, isAdmin, async (req, res) => {
 // POST /api/schools/:id/view — increment profile views (public)
 router.post('/:id/view', async (req, res) => {
   try {
-    await School.findByIdAndUpdate(req.params.id, { $inc: { profileViews: 1 } });
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date()); // YYYY-MM-DD
+    await School.findByIdAndUpdate(req.params.id, { $inc: { profileViews: 1, [`viewsByDay.${day}`]: 1 } });
     res.json({ ok: true });
   } catch {
     res.json({ ok: false });

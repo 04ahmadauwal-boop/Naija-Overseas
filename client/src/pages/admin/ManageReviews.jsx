@@ -1,20 +1,20 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { Star, Search, Trash2, ChevronLeft, ChevronRight, MessageSquare, ExternalLink, Zap, RefreshCw } from 'lucide-react';
+import { Star, Search, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
-import { AdminNav } from './Dashboard';
+import AdminPage, { th, td, thead, tr } from '../../components/dashboard/AdminPage';
+import { Empty, Loading, input, btnSmOutline, link, linkDanger, box } from '../../components/dashboard/ui';
 
 function StarRow({ rating }) {
   return (
-    <div className="flex gap-0.5">
-      {[1,2,3,4,5].map((s) => (
-        <Star key={s} size={11}
-          className={s <= rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300 fill-gray-200'} />
-      ))}
-    </div>
+    <span className="inline-flex gap-px" role="img" aria-label={`${rating} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((s) => <Star key={s} size={12} aria-hidden="true" className={s <= rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300 fill-gray-300'} />)}
+    </span>
   );
 }
+
+const fmtDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export default function ManageReviews() {
   const [reviews, setReviews] = useState([]);
@@ -39,7 +39,7 @@ export default function ManageReviews() {
       setPage(data.page);
       setPages(data.pages);
     } catch {
-      toast.error('Failed to load reviews');
+      toast.error('We couldn’t load reviews.');
     } finally {
       setLoading(false);
     }
@@ -56,202 +56,123 @@ export default function ManageReviews() {
   };
 
   const handleSeed = async () => {
-    if (!window.confirm('Create 2–3 demo reviews for every approved school? This cannot be undone (use Delete Demo to reverse).')) return;
+    if (!window.confirm('Add two or three sample reviews to every approved school? You can remove them later with “Remove sample reviews”.')) return;
     setSeeding(true);
     try {
       const { data } = await api.post('/reviews/seed-demo');
-      toast.success(`Created ${data.created} reviews for ${data.schools} schools!`);
+      toast.success(`Added ${data.created} sample reviews across ${data.schools} schools`);
       fetchReviews(1, search, sort);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Seeding failed');
+      toast.error(err.response?.data?.message || 'We couldn’t add sample reviews.');
     } finally {
       setSeeding(false);
     }
   };
 
   const handleDeleteDemo = async () => {
-    if (!window.confirm('Delete all demo/seeded reviews? Real user-submitted reviews will NOT be deleted.')) return;
+    if (!window.confirm('Remove every sample review? Real reviews from parents and students stay.')) return;
     setSeeding(true);
     try {
       const { data } = await api.delete('/reviews/seed-demo');
-      toast.success(`Deleted ${data.deleted} demo reviews`);
+      toast.success(`Removed ${data.deleted} sample reviews`);
       fetchReviews(1, search, sort);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to delete demo reviews');
+      toast.error(err.response?.data?.message || 'We couldn’t remove the sample reviews.');
     } finally {
       setSeeding(false);
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this review? This cannot be undone.')) return;
+    if (!window.confirm('Delete this review? This can’t be undone.')) return;
     setDeleting(id);
     try {
       await api.delete(`/reviews/${id}`);
       toast.success('Review deleted');
       fetchReviews(page, search, sort);
     } catch {
-      toast.error('Failed to delete review');
+      toast.error('We couldn’t delete that review.');
     } finally {
       setDeleting(null);
     }
   };
 
+  const who = (r) => (r.isAnonymous ? 'Anonymous' : (r.user?.name || r.authorName || '—'));
+
   return (
-    <div className="flex min-h-screen bg-[#f5f6fa]">
-      <AdminNav />
-      <div className="flex-1 overflow-x-hidden pt-14 lg:pt-0">
-
-        {/* Top bar */}
-        <div className="bg-white border-b border-gray-100 px-5 md:px-8 py-5">
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div>
-              <h1 className="text-xl md:text-2xl font-extrabold text-gray-900 flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-amber-100 flex items-center justify-center shrink-0">
-                  <Star size={15} className="text-amber-700" />
-                </div>
-                Manage Reviews
-              </h1>
-              <p className="text-gray-400 text-sm mt-0.5 ml-10.5">
-                <span className="text-xs font-bold px-3 py-1.5 rounded-full border bg-yellow-50 text-yellow-700 border-yellow-200">{total} review{total !== 1 ? 's' : ''}</span>
-              </p>
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <button onClick={handleSeed} disabled={seeding}
-                className="flex items-center gap-2 bg-green-700 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-green-800 transition disabled:opacity-50">
-                <Zap size={14} /> {seeding ? 'Working…' : 'Seed Demo Reviews'}
-              </button>
-              <button onClick={handleDeleteDemo} disabled={seeding}
-                className="flex items-center gap-2 border border-red-200 text-red-600 px-4 py-2 rounded-xl text-sm font-medium hover:bg-red-50 transition disabled:opacity-50">
-                <RefreshCw size={14} /> Delete Demo
-              </button>
-              <Link to="/reviews" target="_blank"
-                className="flex items-center gap-2 border border-gray-200 text-gray-600 px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-50 transition">
-                <ExternalLink size={14} /> View Public
-              </Link>
-            </div>
-          </div>
+    <AdminPage
+      title="Reviews"
+      subtitle={`${total.toLocaleString()} school ${total === 1 ? 'review' : 'reviews'} from parents and students.`}
+      actions={(
+        <>
+          <Link to="/reviews" target="_blank" className={link}>Public reviews page <ExternalLink size={13} aria-hidden="true" /></Link>
+          <button type="button" onClick={handleSeed} disabled={seeding} className={btnSmOutline}>{seeding ? 'Working…' : 'Add sample reviews'}</button>
+          <button type="button" onClick={handleDeleteDemo} disabled={seeding} className={linkDanger}>Remove sample reviews</button>
+        </>
+      )}
+      toolbar={(
+        <div className="flex flex-col sm:flex-row gap-3 max-w-2xl">
+          <form onSubmit={handleSearch} className="flex-1 relative">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true" />
+            <input type="search" placeholder="Search reviews" aria-label="Search reviews" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} className={`${input} pl-9`} />
+          </form>
+          <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort" className={`${input} sm:w-44`}>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+          </select>
         </div>
-
-        <div className="p-4 md:p-6 space-y-5">
-
-          {/* Filters */}
-          <div className="flex flex-col sm:flex-row gap-3">
-            <form onSubmit={handleSearch} className="flex-1 relative">
-              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input type="text" placeholder="Search reviews..."
-                value={searchInput} onChange={(e) => setSearchInput(e.target.value)}
-                className="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500 bg-white" />
-            </form>
-            <select value={sort} onChange={(e) => setSort(e.target.value)}
-              className="border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 bg-white">
-              <option value="newest">Newest First</option>
-              <option value="oldest">Oldest First</option>
-            </select>
-          </div>
-
-          {/* Table */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-            {loading ? (
-              <div className="space-y-0">
-                {Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i} className="h-16 bg-gray-50 border-b border-gray-100 animate-pulse" />
-                ))}
-              </div>
-            ) : reviews.length === 0 ? (
-              <div className="text-center py-16 text-gray-400">
-                <MessageSquare size={36} className="mx-auto mb-3 opacity-30" />
-                <p className="font-semibold text-gray-600">No reviews found</p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-gray-50 border-b border-gray-100">
-                    <tr>
-                      <th className="text-left px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Reviewer</th>
-                      <th className="text-left px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">School</th>
-                      <th className="text-left px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Rating</th>
-                      <th className="text-left px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Category</th>
-                      <th className="text-left px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Review</th>
-                      <th className="text-left px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Date</th>
-                      <th className="px-5 py-3" />
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-50">
-                    {reviews.map((r) => (
-                      <tr key={r._id} className="hover:bg-gray-50 transition">
-                        <td className="px-5 py-4">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-full bg-green-600 text-white text-xs font-bold flex items-center justify-center shrink-0">
-                              {r.isAnonymous ? '?' : (r.user?.name?.[0] || '?').toUpperCase()}
-                            </div>
-                            <div>
-                              <p className="font-semibold text-gray-900 leading-tight text-xs">
-                                {r.isAnonymous ? 'Anonymous' : (r.user?.name || r.authorName || '—')}
-                              </p>
-                              <p className="text-gray-400 text-[10px]">{r.user?.email || (r.authorName ? 'Demo review' : '')}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-5 py-4">
-                          {r.school ? (
-                            <Link to={`/schools/${r.school.slug || r.school._id}`} target="_blank"
-                              className="text-green-700 font-medium hover:underline text-xs leading-tight">
-                              {r.school.name}
-                              {r.school.state ? <span className="text-gray-400 font-normal"> · {r.school.state}</span> : ''}
-                            </Link>
-                          ) : <span className="text-gray-400">—</span>}
-                        </td>
-                        <td className="px-5 py-4">
-                          <div className="flex items-center gap-1.5">
-                            <StarRow rating={r.rating} />
-                            <span className="text-xs font-bold text-gray-700">{r.rating}</span>
-                          </div>
-                        </td>
-                        <td className="px-5 py-4">
-                          <span className="text-[10px] bg-yellow-50 text-yellow-700 border border-yellow-200 px-2 py-0.5 rounded-full font-medium whitespace-nowrap">
-                            {r.category}
-                          </span>
-                        </td>
-                        <td className="px-5 py-4 max-w-xs">
-                          {r.title && <p className="font-semibold text-gray-800 text-xs mb-0.5">{r.title}</p>}
-                          <p className="text-gray-500 text-xs line-clamp-2 leading-relaxed">{r.text}</p>
-                        </td>
-                        <td className="px-5 py-4 whitespace-nowrap">
-                          <p className="text-xs text-gray-400">
-                            {new Date(r.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-                          </p>
-                        </td>
-                        <td className="px-5 py-4">
-                          <button onClick={() => handleDelete(r._id)} disabled={deleting === r._id}
-                            className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition disabled:opacity-50">
-                            <Trash2 size={14} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-
-          {/* Pagination */}
-          {pages > 1 && (
-            <div className="flex justify-center items-center gap-2">
-              <button disabled={page === 1} onClick={() => fetchReviews(page - 1)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 hover:bg-gray-50 disabled:opacity-40 transition">
-                <ChevronLeft size={16} />
-              </button>
-              <span className="text-sm text-gray-500">Page {page} of {pages}</span>
-              <button disabled={page === pages} onClick={() => fetchReviews(page + 1)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 hover:bg-gray-50 disabled:opacity-40 transition">
-                <ChevronRight size={16} />
-              </button>
-            </div>
-          )}
+      )}
+    >
+      {loading ? <Loading>Loading reviews…</Loading> : reviews.length === 0 ? (
+        <Empty title="No reviews found." />
+      ) : (
+        <div className={`${box} overflow-x-auto`}>
+          <table className="w-full min-w-200">
+            <thead className={thead}>
+              <tr>{['Review', 'School', 'By', 'Date', ''].map((h) => <th key={h} className={th}>{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {reviews.map((r) => (
+                <tr key={r._id} className={tr}>
+                  <td className={`${td} max-w-md`}>
+                    <span className="flex items-center gap-2"><StarRow rating={r.rating} /><span className="text-[12.5px] text-gray-600">{r.category}</span></span>
+                    {r.title && <p className="mt-1 font-semibold text-gray-900">{r.title}</p>}
+                    <p className="text-[13.5px] text-gray-700 line-clamp-2">{r.text}</p>
+                  </td>
+                  <td className={td}>
+                    {r.school ? (
+                      <Link to={`/schools/${r.school.slug || r.school._id}`} target="_blank" className="font-semibold text-gray-900 hover:underline underline-offset-4">
+                        {r.school.name}
+                      </Link>
+                    ) : '—'}
+                    {r.school?.state && <p className="text-[13px] text-gray-600">{r.school.state}</p>}
+                  </td>
+                  <td className={td}>
+                    {who(r)}
+                    <p className="text-[12.5px] text-gray-600">{r.user?.email || (r.authorName ? 'Sample review' : '')}</p>
+                  </td>
+                  <td className={`${td} whitespace-nowrap`}>{fmtDate(r.createdAt)}</td>
+                  <td className={`${td} text-right`}>
+                    <button type="button" onClick={() => handleDelete(r._id)} disabled={deleting === r._id} className={linkDanger}>
+                      {deleting === r._id ? 'Deleting…' : 'Delete'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      </div>
-    </div>
+      )}
+
+      {pages > 1 && (
+        <nav aria-label="Review pages" className="mt-5 flex items-center gap-3">
+          <button type="button" disabled={page === 1} onClick={() => fetchReviews(page - 1)} aria-label="Previous page"
+            className="w-10 h-10 flex items-center justify-center border border-gray-900/20 bg-white disabled:opacity-40 hover:border-gray-900"><ChevronLeft size={15} aria-hidden="true" /></button>
+          <span className="text-[14px] text-gray-700">Page {page} of {pages}</span>
+          <button type="button" disabled={page === pages} onClick={() => fetchReviews(page + 1)} aria-label="Next page"
+            className="w-10 h-10 flex items-center justify-center border border-gray-900/20 bg-white disabled:opacity-40 hover:border-gray-900"><ChevronRight size={15} aria-hidden="true" /></button>
+        </nav>
+      )}
+    </AdminPage>
   );
 }

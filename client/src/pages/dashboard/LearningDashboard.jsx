@@ -4,156 +4,228 @@ import { useAuth } from '../../context/AuthContext';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import {
-  BookOpen, ClipboardList, MessageSquare, TrendingUp, LogOut,
-  Menu, Plus, Trash2, Send, CheckCircle, GraduationCap,
-  FileText, Star, CalendarCheck, LayoutDashboard, ChevronLeft,
-  Users, ArrowRight, Radio, Video, Upload, Clock, Download,
-  PenLine, FolderOpen, X,
+  BookOpen, ClipboardList, MessageSquare, TrendingUp, Plus, Send,
+  FileText, LayoutDashboard, ChevronLeft, Users, ArrowRight, Radio, Download,
 } from 'lucide-react';
 import LiveWhiteboard from '../../components/LiveWhiteboard';
 import { ClassCountdown, TodayScheduleBanner } from '../../components/ClassSchedule';
+import { ChartCard, ColumnChart, columnTable, StatTile, Meter } from '../../components/charts/Charts';
+import DashboardShell from '../../components/dashboard/DashboardShell';
+import {
+  SectionTitle, Panel, Empty as EmptyBox, Loading, StatusText, Figures, Facts, Note, FilterTabs,
+  eyebrow, input, label, btn, btnOutline, btnSm, btnSmOutline, link, linkDanger, box,
+} from '../../components/dashboard/ui';
+
+const pctFmt = (v) => `${v}%`;
+
+/** Progress at a glance: score trend, attendance and totals (from /learning/stats). */
+function ProgressCharts({ stats }) {
+  const attempts = stats.recentAttempts || [];
+  const att = stats.attendance || {};
+  const buckets = attempts.map((x) => ({
+    id: x._id,
+    label: new Date(x.submittedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+    long: `${x.title}${x.subject ? ` · ${x.subject}` : ''} — ${new Date(x.submittedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`,
+    values: { score: x.score },
+  }));
+  const series = [{ key: 'score', label: 'Score' }];
+  return (
+    <section aria-label="Progress at a glance" className="space-y-4">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <StatTile label="Average quiz score" value={stats.avgScore ?? 0}
+          format={(v) => (stats.avgScore == null ? '—' : pctFmt(v))}
+          note={stats.quizzesAttempted ? 'Across all quizzes' : 'No quizzes taken yet'}
+          trend={attempts.map((x) => x.score)} />
+        <StatTile label="Quizzes taken" value={stats.quizzesAttempted || 0} note="All time" />
+        <StatTile label="Notes available" value={stats.notesCount || 0} note="Shared by the tutor" />
+        <StatTile label="Sessions attended" value={att.present || 0} note={att.total ? `of ${att.total} recorded` : 'From progress reports'} />
+      </div>
+      <div className="grid xl:grid-cols-3 gap-4">
+        <ChartCard className="xl:col-span-2" title="Quiz scores" subtitle="Latest attempts, oldest first" empty={!attempts.length}
+          emptyText="No quiz attempts yet. Scores appear here after the first quiz." table={columnTable(buckets, series, pctFmt)}>
+          <ColumnChart buckets={buckets} series={series} format={pctFmt} axisFormat={pctFmt} label="Quiz scores" />
+        </ChartCard>
+        <ChartCard title="Attendance" subtitle="From progress reports" empty={!att.total} emptyText="No attendance recorded yet.">
+          <Meter label="Sessions attended" value={att.total ? (att.present / att.total) * 100 : 0} />
+          <dl className="mt-5 text-[13px]">
+            {[['Present', att.present || 0], ['Absent', att.absent || 0], ['Recorded', att.total || 0]].map(([k, v]) => (
+              <div key={k} className="flex justify-between py-2 border-b border-gray-900/10 last:border-0">
+                <dt className="text-gray-700">{k}</dt><dd className="font-semibold text-gray-900 tabular-nums">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          {stats.avgScore != null && <div className="mt-5"><Meter label="Average quiz score" value={stats.avgScore} /></div>}
+        </ChartCard>
+      </div>
+    </section>
+  );
+}
 
 // ── helpers ──────────────────────────────────────────────────────────────────
-function pct(n) { return n == null ? '—' : `${n}%`; }
-function fmt(d) { return d ? new Date(d).toLocaleDateString() : '—'; }
+const pct = (n) => (n == null ? '—' : `${n}%`);
+const fmt = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+function Spinner() { return <Loading />; }
+function Empty({ text, children }) { return <EmptyBox title={text}>{children}</EmptyBox>; }
+
+/** Field with a visible label. */
+function Field({ id, text, children, hint }) {
+  return (
+    <div>
+      <label htmlFor={id} className={label}>{text}</label>
+      {children}
+      {hint && <p className="mt-1 text-[12.5px] text-gray-600">{hint}</p>}
+    </div>
+  );
+}
 
 // ── tab definitions ──────────────────────────────────────────────────────────
 const STUDENT_TABS = [
-  { id: 'overview',   label: 'Overview',        icon: LayoutDashboard },
-  { id: 'liveclass',  label: 'Live Class',      icon: Radio           },
-  { id: 'notes',      label: 'Notes',           icon: BookOpen        },
-  { id: 'quizzes',    label: 'Practice Quizzes',icon: ClipboardList   },
-  { id: 'chat',       label: 'Chat with Tutor', icon: MessageSquare   },
-  { id: 'progress',   label: 'My Progress',     icon: TrendingUp      },
+  { id: 'overview',   label: 'Overview',          icon: LayoutDashboard },
+  { id: 'liveclass',  label: 'Live class',        icon: Radio           },
+  { id: 'notes',      label: 'Notes',             icon: BookOpen        },
+  { id: 'quizzes',    label: 'Practice quizzes',  icon: ClipboardList   },
+  { id: 'chat',       label: 'Chat with tutor',   icon: MessageSquare   },
+  { id: 'progress',   label: 'My progress',       icon: TrendingUp      },
 ];
 
 const TUTOR_TABS = [
-  { id: 'overview',   label: 'Overview',        icon: LayoutDashboard },
-  { id: 'liveclass',  label: 'Live Class',      icon: Radio           },
-  { id: 'notes',      label: 'Upload Notes',    icon: BookOpen        },
-  { id: 'quizzes',    label: 'Create Quizzes',  icon: ClipboardList   },
-  { id: 'chat',       label: 'Chat',            icon: MessageSquare   },
-  { id: 'progress',   label: 'Student Progress',icon: TrendingUp      },
-  { id: 'reports',    label: 'Write Reports',   icon: FileText        },
+  { id: 'overview',   label: 'Overview',  icon: LayoutDashboard },
+  { id: 'liveclass',  label: 'Live class', icon: Radio          },
+  { id: 'notes',      label: 'Notes',     icon: BookOpen        },
+  { id: 'quizzes',    label: 'Quizzes',   icon: ClipboardList   },
+  { id: 'chat',       label: 'Chat',      icon: MessageSquare   },
+  { id: 'progress',   label: 'Progress',  icon: TrendingUp      },
+  { id: 'reports',    label: 'Reports',   icon: FileText        },
 ];
 
 const PARENT_TABS = [
-  { id: 'overview',  label: 'Overview',        icon: LayoutDashboard },
-  { id: 'progress',  label: "Child's Progress",icon: TrendingUp      },
-  { id: 'reports',   label: 'Reports',         icon: FileText        },
-  { id: 'notes',     label: 'Notes',           icon: BookOpen        },
-  { id: 'quizzes',   label: 'Quizzes',         icon: ClipboardList   },
+  { id: 'overview',  label: 'Overview',          icon: LayoutDashboard },
+  { id: 'progress',  label: 'Your child’s progress', icon: TrendingUp  },
+  { id: 'reports',   label: 'Reports',           icon: FileText        },
+  { id: 'notes',     label: 'Notes',             icon: BookOpen        },
+  { id: 'quizzes',   label: 'Quizzes',           icon: ClipboardList   },
 ];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// QUIZ BUILDER (shared by the single and bulk quiz forms)
+// ─────────────────────────────────────────────────────────────────────────────
+const BLANK_Q = () => ({ q: '', options: ['', '', '', ''], answer: 0 });
+
+function QuestionsEditor({ questions, onChange, idPrefix }) {
+  const update = (qi, field, value) => {
+    const qs = [...questions];
+    if (field === 'q' || field === 'answer') qs[qi] = { ...qs[qi], [field]: field === 'answer' ? Number(value) : value };
+    else { const opts = [...qs[qi].options]; opts[Number(field)] = value; qs[qi] = { ...qs[qi], options: opts }; }
+    onChange(qs);
+  };
+  return (
+    <div className="space-y-4">
+      {questions.map((q, qi) => (
+        <fieldset key={qi} className="pt-4 border-t border-gray-900/15 space-y-2">
+          <legend className="text-[13px] font-semibold text-gray-900">Question {qi + 1}</legend>
+          <input className={input} aria-label={`Question ${qi + 1}`} placeholder="Write the question" value={q.q} onChange={(e) => update(qi, 'q', e.target.value)} />
+          <div className="grid sm:grid-cols-2 gap-2">
+            {q.options.map((opt, oi) => (
+              <label key={oi} className={`flex items-center gap-2 border px-2.5 ${q.answer === oi ? 'border-gray-900 bg-paper' : 'border-gray-900/20'}`}>
+                <input type="radio" name={`${idPrefix}-q${qi}`} checked={q.answer === oi} onChange={() => update(qi, 'answer', oi)}
+                  className="accent-gray-900 shrink-0" aria-label={`Answer ${oi + 1} is right`} />
+                <input className="flex-1 min-h-10 bg-transparent text-[14px] text-gray-900 placeholder:text-gray-500 focus:outline-none"
+                  placeholder={`Answer ${oi + 1}`} value={opt} onChange={(e) => update(qi, oi, e.target.value)} />
+              </label>
+            ))}
+          </div>
+          <p className="text-[12.5px] text-gray-600">Select the circle next to the right answer.</p>
+        </fieldset>
+      ))}
+    </div>
+  );
+}
+
+function QuizForm({ title, to, saving, submitLabel, onSubmit, onCancel, idPrefix }) {
+  const [form, setForm] = useState({ title: '', subject: '', dueDate: '', questions: [BLANK_Q()] });
+  const submit = (e) => {
+    e.preventDefault();
+    if (!form.title || form.questions.some((q) => !q.q)) return toast.error('Give the quiz a title and fill in every question.');
+    onSubmit(form, () => setForm({ title: '', subject: '', dueDate: '', questions: [BLANK_Q()] }));
+  };
+  return (
+    <Panel title={title} action={onCancel && <button type="button" onClick={onCancel} className={link}>Cancel</button>}>
+      {to && <p className="-mt-1 mb-4 text-[13px] text-gray-600">To {to}</p>}
+      <form onSubmit={submit} className="space-y-4">
+        <div className="grid sm:grid-cols-3 gap-3">
+          <Field id={`${idPrefix}-title`} text="Title"><input id={`${idPrefix}-title`} className={input} value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} /></Field>
+          <Field id={`${idPrefix}-subject`} text="Subject (optional)"><input id={`${idPrefix}-subject`} className={input} value={form.subject} onChange={(e) => setForm((p) => ({ ...p, subject: e.target.value }))} /></Field>
+          <Field id={`${idPrefix}-due`} text="Due (optional)"><input id={`${idPrefix}-due`} type="date" className={input} value={form.dueDate} onChange={(e) => setForm((p) => ({ ...p, dueDate: e.target.value }))} /></Field>
+        </div>
+        <QuestionsEditor idPrefix={idPrefix} questions={form.questions} onChange={(questions) => setForm((p) => ({ ...p, questions }))} />
+        <div className="flex flex-wrap items-center gap-5">
+          <button type="submit" disabled={saving} className={btn}>{submitLabel}</button>
+          <button type="button" onClick={() => setForm((p) => ({ ...p, questions: [...p.questions, BLANK_Q()] }))} className={link}>
+            <Plus size={13} aria-hidden="true" /> Another question
+          </button>
+        </div>
+      </form>
+    </Panel>
+  );
+}
+
+function NoteForm({ title, to, saving, submitLabel, onSubmit, onCancel, idPrefix }) {
+  const [form, setForm] = useState({ title: '', subject: '', body: '' });
+  const submit = (e) => {
+    e.preventDefault();
+    if (!form.title) return toast.error('Give the note a title.');
+    onSubmit(form, () => setForm({ title: '', subject: '', body: '' }));
+  };
+  return (
+    <Panel title={title} action={onCancel && <button type="button" onClick={onCancel} className={link}>Cancel</button>}>
+      {to && <p className="-mt-1 mb-4 text-[13px] text-gray-600">To {to}</p>}
+      <form onSubmit={submit} className="space-y-3">
+        <div className="grid sm:grid-cols-2 gap-3">
+          <Field id={`${idPrefix}-title`} text="Title"><input id={`${idPrefix}-title`} className={input} value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} /></Field>
+          <Field id={`${idPrefix}-subject`} text="Subject (optional)"><input id={`${idPrefix}-subject`} className={input} value={form.subject} onChange={(e) => setForm((p) => ({ ...p, subject: e.target.value }))} /></Field>
+        </div>
+        <Field id={`${idPrefix}-body`} text="Note">
+          <textarea id={`${idPrefix}-body`} className={`${input} min-h-28`} value={form.body} onChange={(e) => setForm((p) => ({ ...p, body: e.target.value }))} />
+        </Field>
+        <button type="submit" disabled={saving} className={btn}>{submitLabel}</button>
+      </form>
+    </Panel>
+  );
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // STUDENT PICKER (tutor only)
 // ─────────────────────────────────────────────────────────────────────────────
 function BulkNoteForm({ studentIds, studentNames, onDone }) {
-  const [form, setForm] = useState({ title: '', subject: '', body: '' });
   const [saving, setSaving] = useState(false);
-  async function submit(e) {
-    e.preventDefault();
-    if (!form.title) return toast.error('Title required');
+  const submit = async (form) => {
     setSaving(true);
     try {
       await api.post('/learning/notes', { ...form, studentIds });
-      toast.success(`Note sent to ${studentIds.length} student${studentIds.length > 1 ? 's' : ''}`);
+      toast.success(`Note sent to ${plural(studentIds.length, 'student')}`);
       onDone();
-    } catch { toast.error('Failed to send note'); }
+    } catch { toast.error('We couldn’t send that note.'); }
     finally { setSaving(false); }
-  }
-  return (
-    <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm space-y-3">
-      <div className="flex items-start justify-between">
-        <div>
-          <h3 className="font-semibold text-gray-800">Send Note</h3>
-          <p className="text-xs text-gray-400 mt-0.5">To: {studentNames.join(', ')}</p>
-        </div>
-        <button onClick={onDone} className="text-xs text-gray-400 hover:text-gray-600 mt-1">Cancel</button>
-      </div>
-      <form onSubmit={submit} className="space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input className="input" placeholder="Title *" value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} />
-          <input className="input" placeholder="Subject (optional)" value={form.subject} onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} />
-        </div>
-        <textarea className="input min-h-22.5" placeholder="Write your note…" value={form.body} onChange={e => setForm(p => ({ ...p, body: e.target.value }))} />
-        <button type="submit" disabled={saving} className="btn-primary">{saving ? 'Sending…' : `Send to ${studentIds.length} Student${studentIds.length > 1 ? 's' : ''}`}</button>
-      </form>
-    </div>
-  );
+  };
+  return <NoteForm idPrefix="bn" title="Send a note" to={studentNames.join(', ')} saving={saving}
+    submitLabel={saving ? 'Sending…' : `Send to ${plural(studentIds.length, 'student')}`} onSubmit={submit} onCancel={onDone} />;
 }
 
 function BulkQuizForm({ studentIds, studentNames, onDone }) {
-  const [form, setForm] = useState({ title: '', subject: '', dueDate: '', questions: [{ q: '', options: ['', '', '', ''], answer: 0 }] });
   const [saving, setSaving] = useState(false);
-
-  function addQ() { setForm(p => ({ ...p, questions: [...p.questions, { q: '', options: ['', '', '', ''], answer: 0 }] })); }
-  function updateQ(qi, field, value) {
-    setForm(p => {
-      const qs = [...p.questions];
-      if (field === 'q' || field === 'answer') qs[qi] = { ...qs[qi], [field]: field === 'answer' ? Number(value) : value };
-      else { const opts = [...qs[qi].options]; opts[Number(field)] = value; qs[qi] = { ...qs[qi], options: opts }; }
-      return { ...p, questions: qs };
-    });
-  }
-
-  async function submit(e) {
-    e.preventDefault();
-    if (!form.title || form.questions.some(q => !q.q)) return toast.error('Fill in all questions');
+  const submit = async (form) => {
     setSaving(true);
     try {
       await api.post('/learning/quizzes', { ...form, studentIds });
-      toast.success(`Quiz sent to ${studentIds.length} student${studentIds.length > 1 ? 's' : ''}`);
+      toast.success(`Quiz sent to ${plural(studentIds.length, 'student')}`);
       onDone();
-    } catch { toast.error('Failed to send quiz'); }
+    } catch { toast.error('We couldn’t send that quiz.'); }
     finally { setSaving(false); }
-  }
-
-  return (
-    <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm space-y-4">
-      <div className="flex items-start justify-between">
-        <div>
-          <h3 className="font-semibold text-gray-800">Send Quiz</h3>
-          <p className="text-xs text-gray-400 mt-0.5">To: {studentNames.join(', ')}</p>
-        </div>
-        <button onClick={onDone} className="text-xs text-gray-400 hover:text-gray-600 mt-1">Cancel</button>
-      </div>
-      <form onSubmit={submit} className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input className="input" placeholder="Quiz title *" value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} />
-          <input className="input" placeholder="Subject (optional)" value={form.subject} onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} />
-        </div>
-        <input type="date" className="input w-auto" value={form.dueDate} onChange={e => setForm(p => ({ ...p, dueDate: e.target.value }))} />
-        <div className="space-y-3">
-          {form.questions.map((q, qi) => (
-            <div key={qi} className="bg-gray-50 rounded-xl p-4 space-y-2">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Question {qi + 1}</p>
-              <input className="input" placeholder="Question text *" value={q.q} onChange={e => updateQ(qi, 'q', e.target.value)} />
-              <div className="grid grid-cols-2 gap-2">
-                {q.options.map((opt, oi) => (
-                  <input key={oi} className="input text-sm" placeholder={`Option ${oi + 1}`} value={opt} onChange={e => updateQ(qi, oi, e.target.value)} />
-                ))}
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-500">Correct:</span>
-                <select className="input w-auto text-sm" value={q.answer} onChange={e => updateQ(qi, 'answer', e.target.value)}>
-                  {q.options.map((_, oi) => <option key={oi} value={oi}>Option {oi + 1}</option>)}
-                </select>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="flex gap-3">
-          <button type="button" onClick={addQ} className="flex items-center gap-1.5 text-sm px-4 py-2 border border-gray-200 rounded-xl text-gray-600 hover:bg-gray-50 transition">
-            <Plus size={14} /> Add Question
-          </button>
-          <button type="submit" disabled={saving} className="btn-primary">
-            {saving ? 'Sending…' : `Send to ${studentIds.length} Student${studentIds.length > 1 ? 's' : ''}`}
-          </button>
-        </div>
-      </form>
-    </div>
-  );
+  };
+  return <QuizForm idPrefix="bq" title="Send a quiz" to={studentNames.join(', ')} saving={saving}
+    submitLabel={saving ? 'Sending…' : `Send to ${plural(studentIds.length, 'student')}`} onSubmit={submit} onCancel={onDone} />;
 }
 
 function StudentPicker({ onSelect }) {
@@ -164,113 +236,68 @@ function StudentPicker({ onSelect }) {
 
   useEffect(() => {
     api.get('/learning/my-students')
-      .then(r => setStudents(r.data))
-      .catch(() => toast.error('Failed to load students'))
+      .then((r) => setStudents(r.data))
+      .catch(() => toast.error('We couldn’t load your students.'))
       .finally(() => setLoading(false));
   }, []);
 
-  function toggleCheck(id) {
-    setChecked(prev => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
-  }
+  const toggleCheck = (id) => setChecked((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const toggleAll = () => setChecked((prev) => (prev.size === students.length ? new Set() : new Set(students.map((s) => s._id))));
 
-  function toggleAll() {
-    setChecked(prev => prev.size === students.length ? new Set() : new Set(students.map(s => s._id)));
-  }
-
-  const selectedStudents = students.filter(s => checked.has(s._id));
-  const selectedIds   = selectedStudents.map(s => s._id);
-  const selectedNames = selectedStudents.map(s => s.name);
+  const selectedStudents = students.filter((s) => checked.has(s._id));
+  const selectedIds   = selectedStudents.map((s) => s._id);
+  const selectedNames = selectedStudents.map((s) => s.name);
+  const reset = () => { setBulkMode(null); setChecked(new Set()); };
 
   if (loading) return <Spinner />;
 
+  if (students.length === 0) {
+    return <Empty text="No students yet.">Students appear here after they book a session with you.</Empty>;
+  }
+
   return (
-    <div className="space-y-5">
-      <div className="flex items-end justify-between gap-3 flex-wrap">
-        <div>
-          <h2 className="text-xl font-bold text-gray-900">My Students</h2>
-          <p className="text-sm text-gray-500 mt-0.5">
-            Open a student's full dashboard, or select multiple to send the same note / quiz to all of them.
-          </p>
-        </div>
-        {students.length > 0 && (
-          <button onClick={toggleAll}
-            className="text-sm font-medium text-green-700 hover:underline shrink-0">
-            {checked.size === students.length ? 'Deselect all' : 'Select all'}
-          </button>
-        )}
-      </div>
+    <div className="space-y-6 max-w-4xl">
+      <p className="text-[15px] text-gray-700 max-w-[62ch]">
+        Open a student to see their notes, quizzes and progress. Or tick a few to send them all the same note or quiz.
+      </p>
 
-      {/* Bulk action bar */}
       {checked.size > 0 && !bulkMode && (
-        <div className="bg-green-700 text-white rounded-2xl px-5 py-4 flex flex-wrap items-center gap-3">
-          <span className="text-sm font-semibold flex-1">
-            {checked.size} student{checked.size > 1 ? 's' : ''} selected
-          </span>
-          <button onClick={() => setBulkMode('note')}
-            className="flex items-center gap-1.5 bg-white text-green-800 font-semibold text-sm px-4 py-2 rounded-xl hover:bg-green-50 transition">
-            <BookOpen size={14} /> Send Note
-          </button>
-          <button onClick={() => setBulkMode('quiz')}
-            className="flex items-center gap-1.5 bg-white text-green-800 font-semibold text-sm px-4 py-2 rounded-xl hover:bg-green-50 transition">
-            <ClipboardList size={14} /> Send Quiz
-          </button>
-          <button onClick={() => setChecked(new Set())}
-            className="text-green-200 hover:text-white text-sm underline">
-            Clear
-          </button>
+        <div className="sticky top-16 lg:top-4 z-20 bg-gray-950 text-white px-5 py-3 flex flex-wrap items-center gap-x-5 gap-y-2 shadow-lg">
+          <span className="text-[14px] font-semibold flex-1">{plural(checked.size, 'student')} selected</span>
+          <button type="button" onClick={() => setBulkMode('note')} className="min-h-9 px-4 rounded-full bg-yellow-400 text-gray-900 text-[13px] font-semibold hover:bg-white">Send a note</button>
+          <button type="button" onClick={() => setBulkMode('quiz')} className="min-h-9 px-4 rounded-full bg-yellow-400 text-gray-900 text-[13px] font-semibold hover:bg-white">Send a quiz</button>
+          <button type="button" onClick={() => setChecked(new Set())} className="text-[13px] text-white/80 underline underline-offset-4 hover:text-white">Clear</button>
         </div>
       )}
 
-      {/* Bulk forms */}
-      {bulkMode === 'note' && (
-        <BulkNoteForm studentIds={selectedIds} studentNames={selectedNames}
-          onDone={() => { setBulkMode(null); setChecked(new Set()); }} />
-      )}
-      {bulkMode === 'quiz' && (
-        <BulkQuizForm studentIds={selectedIds} studentNames={selectedNames}
-          onDone={() => { setBulkMode(null); setChecked(new Set()); }} />
-      )}
+      {bulkMode === 'note' && <BulkNoteForm studentIds={selectedIds} studentNames={selectedNames} onDone={reset} />}
+      {bulkMode === 'quiz' && <BulkQuizForm studentIds={selectedIds} studentNames={selectedNames} onDone={reset} />}
 
-      {students.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-dashed border-gray-200 p-12 text-center">
-          <Users size={36} className="mx-auto text-gray-200 mb-3" />
-          <p className="font-semibold text-gray-500">No students yet</p>
-          <p className="text-xs text-gray-400 mt-1">Students appear here once they book a session with you</p>
+      <div>
+        <div className="flex items-center justify-between mb-2">
+          <p className="text-[13px] text-gray-600">{plural(students.length, 'student')}</p>
+          <button type="button" onClick={toggleAll} className={link}>{checked.size === students.length ? 'Untick all' : 'Tick all'}</button>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {students.map(s => {
+        <ul className={box}>
+          {students.map((s) => {
             const isChecked = checked.has(s._id);
             return (
-              <div key={s._id}
-                className={`bg-white rounded-2xl border shadow-sm p-5 transition-all ${isChecked ? 'border-green-500 ring-2 ring-green-200' : 'border-gray-100 hover:shadow-md'}`}>
-                <div className="flex items-start gap-3 mb-4">
-                  {/* Checkbox */}
-                  <button onClick={() => toggleCheck(s._id)}
-                    className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 mt-0.5 transition ${isChecked ? 'bg-green-600 border-green-600' : 'border-gray-300 hover:border-green-400'}`}>
-                    {isChecked && <CheckCircle size={12} className="text-white" />}
-                  </button>
-                  <div className="w-10 h-10 bg-green-700 rounded-xl flex items-center justify-center text-white text-base font-bold shrink-0">
-                    {s.name?.charAt(0)?.toUpperCase()}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-bold text-gray-900 truncate">{s.name}</p>
-                    <p className="text-xs text-gray-400 truncate">{s.email}</p>
-                  </div>
+              <li key={s._id} className={`flex items-center gap-4 px-5 py-3 border-b border-gray-900/10 last:border-0 ${isChecked ? 'bg-paper' : ''}`}>
+                <input type="checkbox" checked={isChecked} onChange={() => toggleCheck(s._id)} aria-label={`Select ${s.name}`} className="w-4 h-4 accent-gray-900 shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-[15px] font-semibold text-gray-900 truncate">{s.name}</p>
+                  <p className="text-[13px] text-gray-600 truncate">{s.email}</p>
                 </div>
-                <button onClick={() => onSelect(s)}
-                  className="w-full flex items-center justify-center gap-1.5 text-sm font-semibold text-green-700 bg-green-50 hover:bg-green-100 rounded-xl py-2.5 transition">
-                  Open Dashboard <ArrowRight size={14} />
-                </button>
-              </div>
+                <button type="button" onClick={() => onSelect(s)} className={btnSmOutline}>Open <ArrowRight size={13} aria-hidden="true" /></button>
+              </li>
             );
           })}
-        </div>
-      )}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -281,87 +308,60 @@ function StudentPicker({ onSelect }) {
 function NotesTab({ role, studentId }) {
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState({ title: '', subject: '', body: '' });
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     const url = studentId ? `/learning/notes?student=${studentId}` : '/learning/notes';
     api.get(url)
-      .then(r => {
-        const filtered = studentId
-          ? r.data.filter(n => !n.student || String(n.student?._id || n.student) === String(studentId))
-          : r.data;
-        setNotes(filtered);
+      .then((r) => {
+        const list = Array.isArray(r.data) ? r.data : [];
+        setNotes(studentId ? list.filter((n) => !n.student || String(n.student?._id || n.student) === String(studentId)) : list);
       })
-      .catch(() => toast.error('Failed to load notes'))
+      .catch(() => toast.error('We couldn’t load the notes.'))
       .finally(() => setLoading(false));
   }, [studentId]);
 
-  async function handleCreate(e) {
-    e.preventDefault();
-    if (!form.title) return toast.error('Title required');
+  const handleCreate = async (form, reset) => {
     setCreating(true);
     try {
-      const payload = { ...form, student: studentId || null };
-      const { data } = await api.post('/learning/notes', payload);
-      setNotes(prev => [data, ...prev]);
-      setForm({ title: '', subject: '', body: '' });
-      toast.success('Note uploaded');
-    } catch { toast.error('Failed to upload note'); }
+      const { data } = await api.post('/learning/notes', { ...form, student: studentId || null });
+      setNotes((prev) => [data, ...prev]);
+      reset();
+      toast.success('Note shared');
+    } catch { toast.error('We couldn’t save that note.'); }
     finally { setCreating(false); }
-  }
+  };
 
-  async function handleDelete(id) {
+  const handleDelete = async (id) => {
     await api.delete(`/learning/notes/${id}`);
-    setNotes(prev => prev.filter(n => n._id !== id));
+    setNotes((prev) => prev.filter((n) => n._id !== id));
     toast.success('Deleted');
-  }
+  };
 
   if (loading) return <Spinner />;
 
   return (
-    <div className="space-y-6">
-      {role === 'tutor' && (
-        <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
-          <h3 className="font-semibold text-gray-800 mb-4 flex items-center gap-2"><Plus size={16}/>Upload New Note</h3>
-          <form onSubmit={handleCreate} className="space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input className="input" placeholder="Title *" value={form.title}
-                onChange={e => setForm(p => ({ ...p, title: e.target.value }))} />
-              <input className="input" placeholder="Subject (optional)" value={form.subject}
-                onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} />
-            </div>
-            <textarea className="input min-h-25" placeholder="Write your note here…" value={form.body}
-              onChange={e => setForm(p => ({ ...p, body: e.target.value }))} />
-            <button type="submit" disabled={creating} className="btn-primary">
-              {creating ? 'Saving…' : 'Upload Note'}
-            </button>
-          </form>
-        </div>
-      )}
+    <div className="space-y-8 max-w-3xl">
+      {role === 'tutor' && <NoteForm idPrefix="n" title="Write a note" saving={creating} submitLabel={creating ? 'Saving…' : 'Share note'} onSubmit={handleCreate} />}
 
-      <div className="space-y-3">
-        {notes.length === 0 && <Empty text="No notes yet" />}
-        {notes.map(note => (
-          <div key={note._id} className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="font-semibold text-gray-800">{note.title}</p>
-                {note.subject && <p className="text-xs text-green-700 font-medium mt-0.5">{note.subject}</p>}
-                {note.tutor && <p className="text-xs text-gray-400 mt-0.5">By {note.tutor.name}</p>}
+      {notes.length === 0 ? (
+        <Empty text="No notes yet.">{role === 'tutor' ? 'Notes you write appear here for your student.' : 'When your tutor shares notes, you can read them here any time.'}</Empty>
+      ) : (
+        <ul>
+          {notes.map((note) => (
+            <li key={note._id} className="py-5 border-b border-gray-900/15">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="font-display text-[1.3rem] leading-tight text-gray-900">{note.title}</h3>
+                  <p className="mt-0.5 text-[13px] text-gray-600">{[note.subject, note.tutor && `from ${note.tutor.name}`, fmt(note.createdAt)].filter(Boolean).join(' · ')}</p>
+                </div>
+                {role === 'tutor' && <button type="button" onClick={() => handleDelete(note._id)} className={linkDanger}>Delete</button>}
               </div>
-              {role === 'tutor' && (
-                <button onClick={() => handleDelete(note._id)}
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition shrink-0">
-                  <Trash2 size={15} />
-                </button>
-              )}
-            </div>
-            {note.body && <p className="text-sm text-gray-600 mt-3 whitespace-pre-wrap leading-relaxed">{note.body}</p>}
-            <p className="text-xs text-gray-300 mt-3">{fmt(note.createdAt)}</p>
-          </div>
-        ))}
-      </div>
+              {note.body && <p className="mt-3 text-[15px] text-gray-800 whitespace-pre-wrap leading-relaxed max-w-[68ch]">{note.body}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -373,10 +373,6 @@ function QuizzesTab({ role, studentId }) {
   const [quizzes, setQuizzes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
-  const [form, setForm] = useState({
-    title: '', subject: '', dueDate: '',
-    questions: [{ q: '', options: ['', '', '', ''], answer: 0 }],
-  });
   const [activeQuiz, setActiveQuiz] = useState(null);
   const [answers, setAnswers] = useState([]);
   const [result, setResult] = useState(null);
@@ -384,208 +380,122 @@ function QuizzesTab({ role, studentId }) {
 
   useEffect(() => {
     api.get('/learning/quizzes')
-      .then(r => {
-        const filtered = studentId
-          ? r.data.filter(q => !q.student || String(q.student?._id || q.student) === String(studentId))
-          : r.data;
-        setQuizzes(filtered);
-      })
-      .catch(() => toast.error('Failed to load quizzes'))
+      .then((r) => setQuizzes(studentId ? r.data.filter((q) => !q.student || String(q.student?._id || q.student) === String(studentId)) : r.data))
+      .catch(() => toast.error('We couldn’t load the quizzes.'))
       .finally(() => setLoading(false));
   }, [studentId]);
 
-  function addQuestion() {
-    setForm(p => ({ ...p, questions: [...p.questions, { q: '', options: ['', '', '', ''], answer: 0 }] }));
-  }
-
-  function updateQuestion(qi, field, value) {
-    setForm(p => {
-      const qs = [...p.questions];
-      if (field === 'q' || field === 'answer') {
-        qs[qi] = { ...qs[qi], [field]: field === 'answer' ? Number(value) : value };
-      } else {
-        const opts = [...qs[qi].options];
-        opts[Number(field)] = value;
-        qs[qi] = { ...qs[qi], options: opts };
-      }
-      return { ...p, questions: qs };
-    });
-  }
-
-  async function handleCreate(e) {
-    e.preventDefault();
-    if (!form.title || form.questions.some(q => !q.q)) return toast.error('Fill in all questions');
+  const handleCreate = async (form, reset) => {
     setCreating(true);
     try {
       const { data } = await api.post('/learning/quizzes', { ...form, student: studentId || null });
-      setQuizzes(prev => [data, ...prev]);
-      setForm({ title: '', subject: '', dueDate: '', questions: [{ q: '', options: ['', '', '', ''], answer: 0 }] });
+      setQuizzes((prev) => [data, ...prev]);
+      reset();
       toast.success('Quiz created');
-    } catch { toast.error('Failed to create quiz'); }
+    } catch { toast.error('We couldn’t create that quiz.'); }
     finally { setCreating(false); }
-  }
+  };
 
-  async function handleDelete(id) {
+  const handleDelete = async (id) => {
     await api.delete(`/learning/quizzes/${id}`);
-    setQuizzes(prev => prev.filter(q => q._id !== id));
+    setQuizzes((prev) => prev.filter((q) => q._id !== id));
     toast.success('Deleted');
-  }
+  };
 
-  async function loadAttempts(quizId) {
+  const loadAttempts = async (quizId) => {
     const { data } = await api.get(`/learning/quizzes/${quizId}/attempts`);
-    setAttempts(prev => ({ ...prev, [quizId]: data }));
-  }
+    setAttempts((prev) => ({ ...prev, [quizId]: data }));
+  };
 
-  async function submitQuiz() {
+  const submitQuiz = async () => {
     const { data } = await api.post(`/learning/quizzes/${activeQuiz._id}/submit`, { answers });
     setResult(data);
-  }
+  };
 
   if (loading) return <Spinner />;
 
   if (activeQuiz && !result) {
+    const answered = answers.filter((a) => a != null).length;
     return (
-      <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm space-y-6">
-        <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-gray-800">{activeQuiz.title}</h3>
-          <button onClick={() => setActiveQuiz(null)} className="text-xs text-gray-400 hover:text-gray-600">Cancel</button>
+      <div className="max-w-2xl space-y-8">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="text-[13px] text-gray-600">{answered} of {activeQuiz.questions.length} answered</p>
+            <h2 className="font-display text-[1.8rem] leading-tight text-gray-900">{activeQuiz.title}</h2>
+          </div>
+          <button type="button" onClick={() => setActiveQuiz(null)} className={link}>Stop</button>
         </div>
         {activeQuiz.questions.map((q, i) => (
-          <div key={i} className="space-y-2">
-            <p className="font-medium text-gray-700 text-sm">{i + 1}. {q.q}</p>
-            <div className="space-y-1.5">
+          <fieldset key={i} className="pt-4 border-t border-gray-900/15">
+            <legend className="text-[16px] font-semibold text-gray-900">{i + 1}. {q.q}</legend>
+            <div className="mt-3 space-y-2">
               {q.options.map((opt, oi) => (
-                <label key={oi} className={`flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition ${answers[i] === oi ? 'border-green-500 bg-green-50' : 'border-gray-200 hover:bg-gray-50'}`}>
+                <label key={oi} className={`flex items-center gap-3 min-h-11 px-3 border cursor-pointer transition-colors ${answers[i] === oi ? 'border-gray-900 bg-paper' : 'border-gray-900/15 hover:border-gray-900/40'}`}>
                   <input type="radio" name={`q${i}`} checked={answers[i] === oi}
-                    onChange={() => setAnswers(prev => { const a = [...prev]; a[i] = oi; return a; })}
-                    className="accent-green-600" />
-                  <span className="text-sm text-gray-700">{opt}</span>
+                    onChange={() => setAnswers((prev) => { const a = [...prev]; a[i] = oi; return a; })} className="accent-gray-900" />
+                  <span className="text-[15px] text-gray-900">{opt}</span>
                 </label>
               ))}
             </div>
-          </div>
+          </fieldset>
         ))}
-        <button onClick={submitQuiz}
-          disabled={answers.filter(a => a != null).length < activeQuiz.questions.length}
-          className="btn-primary w-full">Submit Quiz</button>
-      </div>
-    );
-  }
-
-  if (result) {
-    const pf = result.score >= 50;
-    return (
-      <div className="bg-white rounded-2xl border border-gray-100 p-8 shadow-sm text-center space-y-4">
-        <div className={`w-20 h-20 mx-auto rounded-full flex items-center justify-center text-2xl font-bold ${pf ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
-          {result.score}%
-        </div>
-        <h3 className="font-bold text-gray-800 text-lg">{pf ? 'Well done!' : 'Keep practising!'}</h3>
-        <p className="text-gray-500 text-sm">{result.correct} / {result.total} correct</p>
-        <button onClick={() => { setActiveQuiz(null); setResult(null); setAnswers([]); }} className="btn-primary">
-          Back to Quizzes
+        <button type="button" onClick={submitQuiz} disabled={answered < activeQuiz.questions.length} className={btn}>
+          {answered < activeQuiz.questions.length ? `Answer all ${activeQuiz.questions.length} to finish` : 'Finish and see my score'}
         </button>
       </div>
     );
   }
 
-  return (
-    <div className="space-y-6">
-      {role === 'tutor' && (
-        <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
-          <h3 className="font-semibold text-gray-800 mb-4 flex items-center gap-2"><Plus size={16}/>Create New Quiz</h3>
-          <form onSubmit={handleCreate} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input className="input" placeholder="Quiz title *" value={form.title}
-                onChange={e => setForm(p => ({ ...p, title: e.target.value }))} />
-              <input className="input" placeholder="Subject (optional)" value={form.subject}
-                onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} />
-            </div>
-            <input type="date" className="input w-auto" value={form.dueDate}
-              onChange={e => setForm(p => ({ ...p, dueDate: e.target.value }))} />
-
-            <div className="space-y-4">
-              {form.questions.map((q, qi) => (
-                <div key={qi} className="bg-gray-50 rounded-xl p-4 space-y-2">
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Question {qi + 1}</p>
-                  <input className="input" placeholder="Question text *" value={q.q}
-                    onChange={e => updateQuestion(qi, 'q', e.target.value)} />
-                  <div className="grid grid-cols-2 gap-2">
-                    {q.options.map((opt, oi) => (
-                      <input key={oi} className="input text-sm" placeholder={`Option ${oi + 1}`} value={opt}
-                        onChange={e => updateQuestion(qi, oi, e.target.value)} />
-                    ))}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-gray-500">Correct answer:</span>
-                    <select className="input w-auto text-sm" value={q.answer}
-                      onChange={e => updateQuestion(qi, 'answer', e.target.value)}>
-                      {q.options.map((_, oi) => <option key={oi} value={oi}>Option {oi + 1}</option>)}
-                    </select>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex gap-3">
-              <button type="button" onClick={addQuestion}
-                className="flex items-center gap-1.5 text-sm px-4 py-2 border border-gray-200 rounded-xl text-gray-600 hover:bg-gray-50 transition">
-                <Plus size={14} /> Add Question
-              </button>
-              <button type="submit" disabled={creating} className="btn-primary">
-                {creating ? 'Creating…' : 'Create Quiz'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      <div className="space-y-3">
-        {quizzes.length === 0 && <Empty text="No quizzes yet" />}
-        {quizzes.map(quiz => (
-          <div key={quiz._id} className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="font-semibold text-gray-800">{quiz.title}</p>
-                {quiz.subject && <p className="text-xs text-green-700 font-medium mt-0.5">{quiz.subject}</p>}
-                <p className="text-xs text-gray-400 mt-0.5">{quiz.questions?.length || 0} questions</p>
-                {quiz.dueDate && <p className="text-xs text-orange-500 mt-0.5">Due {fmt(quiz.dueDate)}</p>}
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {role === 'student' && (
-                  <button onClick={() => { setActiveQuiz(quiz); setAnswers([]); }} className="btn-primary text-xs px-3 py-1.5">
-                    Take Quiz
-                  </button>
-                )}
-                {role === 'tutor' && (
-                  <>
-                    <button onClick={() => loadAttempts(quiz._id)}
-                      className="text-xs px-3 py-1.5 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 transition">
-                      Results
-                    </button>
-                    <button onClick={() => handleDelete(quiz._id)}
-                      className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition">
-                      <Trash2 size={15} />
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-            {attempts[quiz._id] && (
-              <div className="mt-4 border-t border-gray-50 pt-3">
-                <p className="text-xs font-semibold text-gray-500 mb-2">Student Results</p>
-                {attempts[quiz._id].length === 0
-                  ? <p className="text-xs text-gray-400">No attempts yet</p>
-                  : attempts[quiz._id].map(a => (
-                    <div key={a._id} className="flex items-center justify-between py-1.5 border-b border-gray-50 last:border-0">
-                      <span className="text-xs text-gray-700">{a.student?.name}</span>
-                      <span className={`text-xs font-bold ${a.score >= 50 ? 'text-green-600' : 'text-red-500'}`}>{a.score}%</span>
-                    </div>
-                  ))}
-              </div>
-            )}
-          </div>
-        ))}
+  if (result) {
+    const good = result.score >= 50;
+    return (
+      <div className="max-w-xl">
+        <p className={eyebrow}>Your score</p>
+        <p className="mt-2 font-display text-[4rem] leading-none tracking-[-0.04em] text-gray-900">{result.score}%</p>
+        <p className="mt-2 text-[16px] text-gray-800">{result.correct} of {result.total} right. {good ? 'Nicely done.' : 'Worth another go once you’ve read the notes.'}</p>
+        <button type="button" onClick={() => { setActiveQuiz(null); setResult(null); setAnswers([]); }} className={`${btnOutline} mt-6`}>Back to quizzes</button>
       </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8 max-w-3xl">
+      {role === 'tutor' && <QuizForm idPrefix="q" title="Write a quiz" saving={creating} submitLabel={creating ? 'Creating…' : 'Create quiz'} onSubmit={handleCreate} />}
+
+      {quizzes.length === 0 ? (
+        <Empty text="No quizzes yet.">{role === 'tutor' ? 'Short quizzes after a lesson show you what stuck.' : 'Your tutor’s practice quizzes will appear here.'}</Empty>
+      ) : (
+        <ul className={box}>
+          {quizzes.map((quiz) => (
+            <li key={quiz._id} className="px-5 py-4 border-b border-gray-900/10 last:border-0">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[15px] font-semibold text-gray-900">{quiz.title}</p>
+                  <p className="text-[13px] text-gray-600">
+                    {[quiz.subject, plural(quiz.questions?.length || 0, 'question'), quiz.dueDate && `due ${fmt(quiz.dueDate)}`].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
+                <div className="flex items-center gap-4 shrink-0">
+                  {role === 'student' && <button type="button" onClick={() => { setActiveQuiz(quiz); setAnswers([]); }} className={btnSm}>Start</button>}
+                  {role === 'tutor' && (
+                    <>
+                      <button type="button" onClick={() => loadAttempts(quiz._id)} className={link}>Results</button>
+                      <button type="button" onClick={() => handleDelete(quiz._id)} className={linkDanger}>Delete</button>
+                    </>
+                  )}
+                </div>
+              </div>
+              {attempts[quiz._id] && (
+                <div className="mt-3 pt-3 border-t border-gray-900/10">
+                  {attempts[quiz._id].length === 0
+                    ? <p className="text-[13px] text-gray-600">Nobody has taken it yet.</p>
+                    : <Facts rows={attempts[quiz._id].map((a) => [a.student?.name || 'Student', `${a.score}%`])} />}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -593,6 +503,8 @@ function QuizzesTab({ role, studentId }) {
 // ─────────────────────────────────────────────────────────────────────────────
 // CHAT TAB
 // ─────────────────────────────────────────────────────────────────────────────
+const initial = (name) => name?.charAt(0)?.toUpperCase() || '·';
+
 function ChatTab({ role, userId, fixedContact }) {
   const [contacts, setContacts] = useState([]);
   const [active, setActive] = useState(fixedContact || null);
@@ -602,67 +514,56 @@ function ChatTab({ role, userId, fixedContact }) {
   const bottomRef = useRef(null);
 
   useEffect(() => {
-    if (fixedContact) {
-      setActive(fixedContact);
-    } else {
-      api.get('/learning/chat-contacts').then(r => setContacts(r.data)).catch(() => {});
-    }
+    if (fixedContact) setActive(fixedContact);
+    else api.get('/learning/chat-contacts').then((r) => setContacts(r.data)).catch(() => {});
   }, [fixedContact]);
 
   useEffect(() => {
     if (!active) return;
-    api.get(`/learning/chat/${active._id}`).then(r => setMessages(r.data)).catch(() => {});
+    api.get(`/learning/chat/${active._id}`).then((r) => setMessages(r.data)).catch(() => {});
   }, [active]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  async function send(e) {
+  const send = async (e) => {
     e.preventDefault();
     if (!text.trim() || !active) return;
     try {
       const { data } = await api.post(`/learning/chat/${active._id}`, { text: text.trim() });
-      setMessages(prev => [...prev, data]);
+      setMessages((prev) => [...prev, data]);
       setText('');
-    } catch { toast.error('Failed to send'); }
-  }
+    } catch { toast.error('That message didn’t send. Please try again.'); }
+  };
 
-  function selectContact(c) {
-    setActive(c);
-    setMobilePage('chat');
-  }
+  const selectContact = (c) => { setActive(c); setMobilePage('chat'); };
 
   const chatPanel = (
-    <div className="flex-1 bg-white rounded-2xl border border-gray-100 shadow-sm flex flex-col overflow-hidden" style={{ minHeight: 420 }}>
+    <div className={`flex-1 ${box} flex flex-col overflow-hidden`} style={{ minHeight: 440 }}>
       {!active ? (
-        <div className="flex-1 flex items-center justify-center text-gray-400 text-sm p-8 text-center">
-          Select a contact to start chatting
+        <div className="flex-1 flex items-center justify-center text-[14px] text-gray-700 p-8 text-center">
+          Choose someone on the left to see your conversation.
         </div>
       ) : (
         <>
-          <div className="px-4 py-3.5 border-b border-gray-100 flex items-center gap-2.5">
+          <div className="px-4 py-3 border-b border-gray-900/10 flex items-center gap-2.5">
             {!fixedContact && (
-              <button
-                className="md:hidden p-1 -ml-1 text-gray-500 hover:text-gray-800 transition shrink-0"
-                onClick={() => setMobilePage('list')}
-              >
-                <ChevronLeft size={18} />
+              <button type="button" aria-label="Back to conversations" className="md:hidden w-9 h-9 -ml-2 flex items-center justify-center text-gray-700"
+                onClick={() => setMobilePage('list')}>
+                <ChevronLeft size={18} aria-hidden="true" />
               </button>
             )}
-            <div className="w-8 h-8 bg-green-700 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">
-              {active.name?.charAt(0)?.toUpperCase()}
-            </div>
-            <span className="font-semibold text-gray-800 text-sm">{active.name}</span>
+            <span className="w-8 h-8 rounded-full bg-paper-deep flex items-center justify-center text-gray-900 text-[13px] font-semibold shrink-0" aria-hidden="true">{initial(active.name)}</span>
+            <span className="font-semibold text-gray-900 text-[15px]">{active.name}</span>
           </div>
-          <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
-            {messages.map(m => {
+          <div className="flex-1 overflow-y-auto px-4 py-4 space-y-2.5" aria-live="polite">
+            {messages.length === 0 && <p className="text-[14px] text-gray-600">No messages yet. Say hello.</p>}
+            {messages.map((m) => {
               const mine = String(m.sender?._id || m.sender) === String(userId);
               return (
                 <div key={m._id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[80%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
-                    mine ? 'bg-green-700 text-white rounded-br-sm' : 'bg-gray-100 text-gray-800 rounded-bl-sm'
-                  }`}>
+                  <div className={`max-w-[80%] px-3.5 py-2 text-[14.5px] leading-relaxed ${mine ? 'bg-gray-900 text-white' : 'bg-paper text-gray-900 border border-gray-900/10'}`}>
                     {m.text}
                   </div>
                 </div>
@@ -670,16 +571,12 @@ function ChatTab({ role, userId, fixedContact }) {
             })}
             <div ref={bottomRef} />
           </div>
-          <form onSubmit={send} className="px-3 py-3 border-t border-gray-100 flex gap-2">
-            <input
-              className="flex-1 bg-gray-100 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-green-300 transition"
-              placeholder="Type a message…"
-              value={text}
-              onChange={e => setText(e.target.value)}
-            />
-            <button type="submit" disabled={!text.trim()}
-              className="w-10 h-10 bg-green-700 rounded-xl flex items-center justify-center text-white hover:bg-green-800 transition disabled:opacity-40 shrink-0">
-              <Send size={15} />
+          <form onSubmit={send} className="p-3 border-t border-gray-900/10 flex gap-2">
+            <label htmlFor="chat-text" className="sr-only">Message</label>
+            <input id="chat-text" className={`${input} flex-1`} placeholder={`Message ${active.name?.split(' ')[0] || ''}`} value={text} onChange={(e) => setText(e.target.value)} />
+            <button type="submit" disabled={!text.trim()} aria-label="Send"
+              className="w-11 h-11 bg-gray-900 rounded-full flex items-center justify-center text-white hover:bg-green-700 transition-colors disabled:opacity-40 shrink-0">
+              <Send size={15} aria-hidden="true" />
             </button>
           </form>
         </>
@@ -687,44 +584,63 @@ function ChatTab({ role, userId, fixedContact }) {
     </div>
   );
 
-  if (fixedContact) return chatPanel;
+  if (fixedContact) return <div className="max-w-3xl">{chatPanel}</div>;
 
   return (
-    <div className="flex flex-col md:flex-row gap-4" style={{ minHeight: 480 }}>
-      {/* Contact list — full width on mobile, fixed sidebar on desktop */}
-      <div className={`
-        ${mobilePage === 'chat' ? 'hidden md:flex' : 'flex'}
-        flex-col md:w-52 md:shrink-0
-        bg-white rounded-2xl border border-gray-100 shadow-sm overflow-y-auto
-      `}>
-        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide px-4 pt-4 pb-2">
-          {role === 'tutor' ? 'Students' : 'Tutors'}
-        </p>
-        {contacts.length === 0 && (
-          <p className="text-xs text-gray-400 px-4 pb-4">No conversations yet</p>
-        )}
-        {contacts.map(c => (
-          <button key={c._id} onClick={() => selectContact(c)}
-            className={`w-full text-left px-4 py-3 flex items-center gap-2.5 hover:bg-gray-50 transition ${active?._id === c._id ? 'bg-green-50' : ''}`}>
-            <div className="w-8 h-8 bg-green-700 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">
-              {c.name?.charAt(0)?.toUpperCase()}
-            </div>
-            <span className="text-sm font-medium text-gray-700 truncate">{c.name}</span>
+    <div className="flex flex-col md:flex-row gap-4 max-w-5xl" style={{ minHeight: 480 }}>
+      <div className={`${mobilePage === 'chat' ? 'hidden md:flex' : 'flex'} flex-col md:w-60 md:shrink-0 ${box} overflow-y-auto`}>
+        <p className={`${eyebrow} px-4 pt-4 pb-2`}>{role === 'tutor' ? 'Students' : 'Tutors'}</p>
+        {contacts.length === 0 && <p className="text-[13px] text-gray-600 px-4 pb-4">No conversations yet.</p>}
+        {contacts.map((c) => (
+          <button key={c._id} type="button" onClick={() => selectContact(c)} aria-current={active?._id === c._id ? 'true' : undefined}
+            className={`w-full text-left px-4 py-3 flex items-center gap-2.5 border-t border-gray-900/10 transition-colors ${active?._id === c._id ? 'bg-paper' : 'hover:bg-paper'}`}>
+            <span className="w-8 h-8 rounded-full bg-paper-deep flex items-center justify-center text-gray-900 text-[13px] font-semibold shrink-0" aria-hidden="true">{initial(c.name)}</span>
+            <span className="text-[14px] font-semibold text-gray-900 truncate">{c.name}</span>
           </button>
         ))}
       </div>
-
-      {/* Chat panel — hidden on mobile until contact selected */}
-      <div className={`${mobilePage === 'list' ? 'hidden md:flex' : 'flex'} flex-1 flex-col`}>
-        {chatPanel}
-      </div>
+      <div className={`${mobilePage === 'list' ? 'hidden md:flex' : 'flex'} flex-1 flex-col`}>{chatPanel}</div>
     </div>
   );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PROGRESS TAB
+// PROGRESS + REPORTS
 // ─────────────────────────────────────────────────────────────────────────────
+function ReportItem({ r, role }) {
+  return (
+    <li className="py-5 border-b border-gray-900/15">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h3 className="font-display text-[1.3rem] leading-tight text-gray-900">{r.period}{r.subject ? `, ${r.subject}` : ''}</h3>
+          <p className="text-[13px] text-gray-600">
+            {[role === 'tutor' && r.student && r.student.name, r.tutor && `from ${r.tutor.name}`,
+              r.attendance && `attended ${r.attendance.present} of ${r.attendance.total}`].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+        {r.avgScore != null && <span className="font-display text-[1.8rem] leading-none text-gray-900 tabular-nums">{r.avgScore}%</span>}
+      </div>
+      {r.summary && <p className="mt-3 text-[15px] text-gray-800 leading-relaxed max-w-[68ch]">{r.summary}</p>}
+      {(r.strengths?.length > 0 || r.improvements?.length > 0) && (
+        <div className="mt-4 grid sm:grid-cols-2 gap-x-8 gap-y-4">
+          {r.strengths?.length > 0 && (
+            <div>
+              <p className={eyebrow}>Going well</p>
+              <ul className="mt-1.5 list-disc pl-5 text-[14px] text-gray-800 space-y-0.5">{r.strengths.map((s, i) => <li key={i}>{s}</li>)}</ul>
+            </div>
+          )}
+          {r.improvements?.length > 0 && (
+            <div>
+              <p className={eyebrow}>To work on</p>
+              <ul className="mt-1.5 list-disc pl-5 text-[14px] text-gray-800 space-y-0.5">{r.improvements.map((s, i) => <li key={i}>{s}</li>)}</ul>
+            </div>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
 function ProgressTab({ role, userId, studentId }) {
   const targetId = studentId || userId;
   const [stats, setStats] = useState(null);
@@ -732,104 +648,49 @@ function ProgressTab({ role, userId, studentId }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.all([
-      api.get(`/learning/stats/${targetId}`),
-      api.get('/learning/reports'),
-    ]).then(([s, r]) => {
-      setStats(s.data);
-      const filtered = studentId
-        ? r.data.filter(rep => String(rep.student?._id || rep.student) === String(studentId))
-        : r.data;
-      setReports(filtered);
-    }).catch(() => {}).finally(() => setLoading(false));
+    Promise.all([api.get(`/learning/stats/${targetId}`), api.get('/learning/reports')])
+      .then(([s, r]) => {
+        setStats(s.data);
+        setReports(studentId ? r.data.filter((rep) => String(rep.student?._id || rep.student) === String(studentId)) : r.data);
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, [targetId, studentId]);
 
   if (loading) return <Spinner />;
 
   return (
-    <div className="space-y-6">
-      {stats && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <StatCard icon={Star}          label="Avg Quiz Score"    value={pct(stats.avgScore)}        color="green"  />
-          <StatCard icon={ClipboardList} label="Quizzes Taken"     value={stats.quizzesAttempted}     color="blue"   />
-          <StatCard icon={BookOpen}      label="Notes Available"   value={stats.notesCount}           color="purple" />
-          <StatCard icon={CalendarCheck} label="Sessions Present"  value={
-            stats.attendance.total ? `${stats.attendance.present}/${stats.attendance.total}` : '—'
-          } color="orange" />
-        </div>
-      )}
-
-      <div>
-        <h3 className="font-semibold text-gray-800 mb-3">Progress Reports</h3>
-        {reports.length === 0 && <Empty text="No reports yet" />}
-        {reports.map(r => (
-          <div key={r._id} className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm mb-3">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="font-semibold text-gray-800">{r.period}{r.subject ? ` — ${r.subject}` : ''}</p>
-                {role === 'tutor' && r.student && <p className="text-xs text-gray-400">Student: {r.student.name}</p>}
-                {r.tutor && <p className="text-xs text-gray-400">Tutor: {r.tutor.name}</p>}
-              </div>
-              {r.avgScore != null && (
-                <span className={`text-sm font-bold px-3 py-1 rounded-full ${r.avgScore >= 50 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
-                  {r.avgScore}%
-                </span>
-              )}
-            </div>
-            {r.summary && <p className="text-sm text-gray-600 mt-3 leading-relaxed">{r.summary}</p>}
-            {r.attendance && (
-              <div className="mt-3 flex gap-4 text-xs text-gray-500">
-                <span>Present: <strong>{r.attendance.present}</strong></span>
-                <span>Absent: <strong>{r.attendance.absent}</strong></span>
-                <span>Total: <strong>{r.attendance.total}</strong></span>
-              </div>
-            )}
-            {r.strengths?.length > 0 && (
-              <div className="mt-3">
-                <p className="text-xs font-semibold text-green-700 mb-1">Strengths</p>
-                <ul className="list-disc list-inside text-xs text-gray-600 space-y-0.5">
-                  {r.strengths.map((s, i) => <li key={i}>{s}</li>)}
-                </ul>
-              </div>
-            )}
-            {r.improvements?.length > 0 && (
-              <div className="mt-3">
-                <p className="text-xs font-semibold text-orange-600 mb-1">Areas to improve</p>
-                <ul className="list-disc list-inside text-xs text-gray-600 space-y-0.5">
-                  {r.improvements.map((s, i) => <li key={i}>{s}</li>)}
-                </ul>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
+    <div className="space-y-10">
+      {stats && <ProgressCharts stats={stats} />}
+      <section className="max-w-3xl">
+        <SectionTitle>Reports from the tutor</SectionTitle>
+        {reports.length === 0 ? <p className="text-[14px] text-gray-700">No reports written yet.</p> : (
+          <ul>{reports.map((r) => <ReportItem key={r._id} r={r} role={role} />)}</ul>
+        )}
+      </section>
     </div>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// REPORTS TAB (tutor only)
-// ─────────────────────────────────────────────────────────────────────────────
+const BLANK_REPORT = { subject: '', period: '', summary: '', avgScore: '', present: '', absent: '', total: '', strengths: '', improvements: '' };
+
 function ReportsTab({ studentId, studentName }) {
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState({
-    subject: '', period: '', summary: '',
-    avgScore: '', present: '', absent: '', total: '',
-    strengths: '', improvements: '',
-  });
+  const [form, setForm] = useState(BLANK_REPORT);
   const [creating, setCreating] = useState(false);
+  const set = (k) => (e) => setForm((p) => ({ ...p, [k]: e.target.value }));
 
   useEffect(() => {
     api.get('/learning/reports')
-      .then(r => setReports(r.data.filter(rep => String(rep.student?._id || rep.student) === String(studentId))))
+      .then((r) => setReports(r.data.filter((rep) => String(rep.student?._id || rep.student) === String(studentId))))
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [studentId]);
 
-  async function handleCreate(e) {
+  const handleCreate = async (e) => {
     e.preventDefault();
-    if (!form.period) return toast.error('Period required');
+    if (!form.period) return toast.error('Say which period the report covers.');
     setCreating(true);
     try {
       const payload = {
@@ -847,87 +708,47 @@ function ReportsTab({ studentId, studentName }) {
         improvements: form.improvements ? form.improvements.split('\n').filter(Boolean) : undefined,
       };
       const { data } = await api.post('/learning/reports', payload);
-      setReports(prev => [data, ...prev]);
-      setForm({ subject: '', period: '', summary: '', avgScore: '', present: '', absent: '', total: '', strengths: '', improvements: '' });
-      toast.success('Report saved');
-    } catch { toast.error('Failed to save report'); }
+      setReports((prev) => [data, ...prev]);
+      setForm(BLANK_REPORT);
+      toast.success('Report saved. The family can see it now.');
+    } catch { toast.error('We couldn’t save that report.'); }
     finally { setCreating(false); }
-  }
+  };
 
   if (loading) return <Spinner />;
 
   return (
-    <div className="space-y-6">
-      <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
-        <h3 className="font-semibold text-gray-800 mb-1 flex items-center gap-2">
-          <Plus size={16}/>Write Progress Report
-        </h3>
-        <p className="text-xs text-gray-400 mb-4">For: <strong>{studentName}</strong></p>
-        <form onSubmit={handleCreate} className="space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input className="input" placeholder="Period (e.g. May 2026) *" value={form.period}
-              onChange={e => setForm(p => ({ ...p, period: e.target.value }))} />
-            <input className="input" placeholder="Subject (optional)" value={form.subject}
-              onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} />
+    <div className="space-y-10 max-w-3xl">
+      <Panel title={`New report for ${studentName}`}>
+        <form onSubmit={handleCreate} className="space-y-4">
+          <div className="grid sm:grid-cols-3 gap-3">
+            <Field id="r-period" text="Period"><input id="r-period" className={input} placeholder="May 2026" value={form.period} onChange={set('period')} /></Field>
+            <Field id="r-subject" text="Subject (optional)"><input id="r-subject" className={input} value={form.subject} onChange={set('subject')} /></Field>
+            <Field id="r-score" text="Average score (%)"><input id="r-score" className={input} type="number" min="0" max="100" value={form.avgScore} onChange={set('avgScore')} /></Field>
           </div>
-          <input className="input" type="number" min="0" max="100" placeholder="Average score %" value={form.avgScore}
-            onChange={e => setForm(p => ({ ...p, avgScore: e.target.value }))} />
-          <div className="grid grid-cols-3 gap-3">
-            <input className="input" type="number" placeholder="Sessions present" value={form.present}
-              onChange={e => setForm(p => ({ ...p, present: e.target.value }))} />
-            <input className="input" type="number" placeholder="Sessions absent" value={form.absent}
-              onChange={e => setForm(p => ({ ...p, absent: e.target.value }))} />
-            <input className="input" type="number" placeholder="Total sessions" value={form.total}
-              onChange={e => setForm(p => ({ ...p, total: e.target.value }))} />
-          </div>
-          <textarea className="input min-h-20" placeholder="Summary / overall comments" value={form.summary}
-            onChange={e => setForm(p => ({ ...p, summary: e.target.value }))} />
-          <textarea className="input min-h-15" placeholder="Strengths (one per line)" value={form.strengths}
-            onChange={e => setForm(p => ({ ...p, strengths: e.target.value }))} />
-          <textarea className="input min-h-15" placeholder="Areas to improve (one per line)" value={form.improvements}
-            onChange={e => setForm(p => ({ ...p, improvements: e.target.value }))} />
-          <button type="submit" disabled={creating} className="btn-primary">
-            {creating ? 'Saving…' : 'Save Report'}
-          </button>
-        </form>
-      </div>
-
-      <div>
-        <h3 className="font-semibold text-gray-800 mb-3">Previous Reports for {studentName}</h3>
-        {reports.length === 0 && <Empty text="No reports written yet" />}
-        {reports.map(r => (
-          <div key={r._id} className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm mb-3">
-            <div className="flex items-start justify-between">
-              <p className="font-semibold text-gray-800">{r.period}{r.subject ? ` — ${r.subject}` : ''}</p>
-              {r.avgScore != null && (
-                <span className={`text-sm font-bold px-3 py-1 rounded-full ${r.avgScore >= 50 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
-                  {r.avgScore}%
-                </span>
-              )}
+          <fieldset>
+            <legend className={label}>Attendance</legend>
+            <div className="grid grid-cols-3 gap-3">
+              <input className={input} type="number" placeholder="Came" aria-label="Sessions attended" value={form.present} onChange={set('present')} />
+              <input className={input} type="number" placeholder="Missed" aria-label="Sessions missed" value={form.absent} onChange={set('absent')} />
+              <input className={input} type="number" placeholder="Total" aria-label="Total sessions" value={form.total} onChange={set('total')} />
             </div>
-            {r.summary && <p className="text-sm text-gray-600 mt-3 leading-relaxed">{r.summary}</p>}
-            {r.attendance && (
-              <div className="mt-3 flex gap-4 text-xs text-gray-500">
-                <span>Present: <strong>{r.attendance.present}</strong></span>
-                <span>Absent: <strong>{r.attendance.absent}</strong></span>
-                <span>Total: <strong>{r.attendance.total}</strong></span>
-              </div>
-            )}
-            {r.strengths?.length > 0 && (
-              <div className="mt-3">
-                <p className="text-xs font-semibold text-green-700 mb-1">Strengths</p>
-                <ul className="list-disc list-inside text-xs text-gray-600 space-y-0.5">{r.strengths.map((s,i) => <li key={i}>{s}</li>)}</ul>
-              </div>
-            )}
-            {r.improvements?.length > 0 && (
-              <div className="mt-3">
-                <p className="text-xs font-semibold text-orange-600 mb-1">Areas to improve</p>
-                <ul className="list-disc list-inside text-xs text-gray-600 space-y-0.5">{r.improvements.map((s,i) => <li key={i}>{s}</li>)}</ul>
-              </div>
-            )}
+          </fieldset>
+          <Field id="r-summary" text="How it’s going"><textarea id="r-summary" className={`${input} min-h-24`} value={form.summary} onChange={set('summary')} /></Field>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <Field id="r-strengths" text="Going well" hint="One per line."><textarea id="r-strengths" className={`${input} min-h-20`} value={form.strengths} onChange={set('strengths')} /></Field>
+            <Field id="r-improve" text="To work on" hint="One per line."><textarea id="r-improve" className={`${input} min-h-20`} value={form.improvements} onChange={set('improvements')} /></Field>
           </div>
-        ))}
-      </div>
+          <button type="submit" disabled={creating} className={btn}>{creating ? 'Saving…' : 'Save report'}</button>
+        </form>
+      </Panel>
+
+      <section>
+        <SectionTitle>Earlier reports</SectionTitle>
+        {reports.length === 0 ? <p className="text-[14px] text-gray-700">None yet for {studentName}.</p> : (
+          <ul>{reports.map((r) => <ReportItem key={r._id} r={r} role="tutor" />)}</ul>
+        )}
+      </section>
     </div>
   );
 }
@@ -935,88 +756,49 @@ function ReportsTab({ studentId, studentName }) {
 // ─────────────────────────────────────────────────────────────────────────────
 // OVERVIEW TAB
 // ─────────────────────────────────────────────────────────────────────────────
-function OverviewTab({ role, userId, studentId, studentName, setTab }) {
+function OverviewTab({ role, userId, studentId, setTab }) {
   const targetId = studentId || userId;
   const [stats, setStats] = useState(null);
   const [notes, setNotes] = useState([]);
   const [quizzes, setQuizzes] = useState([]);
 
   useEffect(() => {
-    api.get('/learning/notes').then(r => {
-      const filtered = studentId
-        ? r.data.filter(n => !n.student || String(n.student?._id || n.student) === String(studentId))
-        : r.data;
-      setNotes(filtered.slice(0, 3));
+    api.get('/learning/notes').then((r) => {
+      const list = Array.isArray(r.data) ? r.data : [];
+      setNotes((studentId ? list.filter((n) => !n.student || String(n.student?._id || n.student) === String(studentId)) : list).slice(0, 4));
     }).catch(() => {});
-    api.get('/learning/quizzes').then(r => {
-      const filtered = studentId
-        ? r.data.filter(q => !q.student || String(q.student?._id || q.student) === String(studentId))
-        : r.data;
-      setQuizzes(filtered.slice(0, 3));
+    api.get('/learning/quizzes').then((r) => {
+      setQuizzes((studentId ? r.data.filter((q) => !q.student || String(q.student?._id || q.student) === String(studentId)) : r.data).slice(0, 4));
     }).catch(() => {});
-    if (targetId) {
-      api.get(`/learning/stats/${targetId}`).then(r => setStats(r.data)).catch(() => {});
-    }
+    if (targetId) api.get(`/learning/stats/${targetId}`).then((r) => setStats(r.data)).catch(() => {});
   }, [targetId, studentId]);
 
+  const list = (items, empty, render, tabId, title) => (
+    <Panel title={title} bodyClass="" action={<button type="button" onClick={() => setTab(tabId)} className={link}>See all <ArrowRight size={13} aria-hidden="true" /></button>}>
+      {items.length === 0 ? <p className="px-5 py-6 text-[14px] text-gray-700">{empty}</p> : (
+        <ul>{items.map((x) => <li key={x._id} className="px-5 py-3 border-b border-gray-900/10 last:border-0">{render(x)}</li>)}</ul>
+      )}
+    </Panel>
+  );
+
   return (
-    <div className="space-y-6">
-      {studentName && (
-        <div className="bg-green-50 border border-green-100 rounded-2xl p-4 flex items-center gap-3">
-          <div className="w-10 h-10 bg-green-700 rounded-xl flex items-center justify-center text-white font-bold text-base shrink-0">
-            {studentName.charAt(0).toUpperCase()}
-          </div>
-          <div>
-            <p className="font-bold text-green-900">{studentName}</p>
-            <p className="text-xs text-green-600">Viewing this student's learning dashboard</p>
-          </div>
-        </div>
-      )}
-
+    <div className="space-y-10">
       {stats && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <StatCard icon={Star}          label="Avg Quiz Score"   value={pct(stats.avgScore)}    color="green"  />
-          <StatCard icon={ClipboardList} label="Quizzes Taken"    value={stats.quizzesAttempted} color="blue"   />
-          <StatCard icon={BookOpen}      label="Notes"            value={stats.notesCount}       color="purple" />
-          <StatCard icon={CalendarCheck} label="Attendance"       value={
-            stats.attendance.total ? `${stats.attendance.present}/${stats.attendance.total}` : '—'
-          } color="orange" />
-        </div>
+        <Figures items={[
+          { label: 'Average quiz score', value: pct(stats.avgScore), onClick: () => setTab('progress') },
+          { label: 'Quizzes taken', value: stats.quizzesAttempted || 0, onClick: () => setTab('quizzes') },
+          { label: 'Notes shared', value: stats.notesCount || 0, onClick: () => setTab('notes') },
+          { label: 'Sessions attended', value: stats.attendance?.total ? `${stats.attendance.present} of ${stats.attendance.total}` : '—' },
+        ]} />
       )}
 
-      {role === 'tutor' && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {TUTOR_TABS.filter(t => t.id !== 'overview').map(({ id, label, icon: Icon }) => (
-            <button key={id} onClick={() => setTab(id)}
-              className="bg-white rounded-2xl border border-gray-100 p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all text-left flex items-center gap-3">
-              <div className="w-9 h-9 bg-green-50 rounded-xl flex items-center justify-center shrink-0">
-                <Icon size={16} className="text-green-700" />
-              </div>
-              <span className="text-sm font-semibold text-gray-700">{label}</span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-          <p className="text-sm font-semibold text-gray-700 mb-3">Recent Notes</p>
-          {notes.length === 0 ? <p className="text-xs text-gray-400">No notes yet</p> : notes.map(n => (
-            <div key={n._id} className="py-2 border-b border-gray-50 last:border-0">
-              <p className="text-sm font-medium text-gray-700">{n.title}</p>
-              {n.subject && <p className="text-xs text-green-600">{n.subject}</p>}
-            </div>
-          ))}
-        </div>
-        <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-          <p className="text-sm font-semibold text-gray-700 mb-3">Recent Quizzes</p>
-          {quizzes.length === 0 ? <p className="text-xs text-gray-400">No quizzes yet</p> : quizzes.map(q => (
-            <div key={q._id} className="py-2 border-b border-gray-50 last:border-0">
-              <p className="text-sm font-medium text-gray-700">{q.title}</p>
-              <p className="text-xs text-gray-400">{q.questions?.length || 0} questions</p>
-            </div>
-          ))}
-        </div>
+      <div className="grid lg:grid-cols-2 gap-5 items-start">
+        {list(notes, role === 'tutor' ? 'No notes yet. Write one after your next lesson.' : 'No notes yet.',
+          (n) => (<><p className="text-[14px] font-semibold text-gray-900">{n.title}</p>{n.subject && <p className="text-[12.5px] text-gray-600">{n.subject}</p>}</>),
+          'notes', 'Latest notes')}
+        {list(quizzes, 'No quizzes yet.',
+          (q) => (<><p className="text-[14px] font-semibold text-gray-900">{q.title}</p><p className="text-[12.5px] text-gray-600">{plural(q.questions?.length || 0, 'question')}</p></>),
+          'quizzes', 'Latest quizzes')}
       </div>
     </div>
   );
@@ -1036,7 +818,15 @@ function extractRoomId(callLink) {
   return null;
 }
 
-// ── Shared Files Panel ───────────────────────────────────────────────────────
+const fileKind = (name = '') => {
+  const ext = name.split('.').pop().toLowerCase();
+  if (ext === 'pdf') return 'PDF';
+  if (['doc', 'docx'].includes(ext)) return 'Word';
+  if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) return 'Image';
+  if (['mp4', 'mov', 'avi'].includes(ext)) return 'Video';
+  return ext.toUpperCase() || 'File';
+};
+
 function LiveFilesPanel({ roomId, role }) {
   const [files, setFiles]       = useState([]);
   const [uploading, setUploading] = useState(false);
@@ -1044,9 +834,7 @@ function LiveFilesPanel({ roomId, role }) {
 
   useEffect(() => {
     if (!roomId) return;
-    api.get(`/classroom/${roomId}`)
-      .then(({ data }) => setFiles(data.room?.sharedFiles || []))
-      .catch(() => {});
+    api.get(`/classroom/${roomId}`).then(({ data }) => setFiles(data.room?.sharedFiles || [])).catch(() => {});
   }, [roomId]);
 
   const handleUpload = async (e) => {
@@ -1056,57 +844,43 @@ function LiveFilesPanel({ roomId, role }) {
     try {
       const form = new FormData();
       form.append('file', file);
-      const { data } = await api.post(`/classroom/${roomId}/files`, form, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      const { data } = await api.post(`/classroom/${roomId}/files`, form, { headers: { 'Content-Type': 'multipart/form-data' } });
       setFiles(data.room?.sharedFiles || []);
-      toast.success('File shared with the class');
-    } catch { toast.error('Upload failed'); }
+      toast.success('Shared with the class');
+    } catch { toast.error('That upload didn’t work.'); }
     finally { setUploading(false); }
-  };
-
-  const extIcon = (name = '') => {
-    const ext = name.split('.').pop().toLowerCase();
-    if (['pdf'].includes(ext)) return '📄';
-    if (['doc','docx'].includes(ext)) return '📝';
-    if (['jpg','jpeg','png','gif','webp'].includes(ext)) return '🖼️';
-    if (['mp4','mov','avi'].includes(ext)) return '🎬';
-    return '📁';
   };
 
   return (
     <div className="flex flex-col h-full">
       {role === 'tutor' && (
-        <div className="shrink-0 pb-3 border-b border-gray-100">
-          <input type="file" ref={fileRef} className="hidden" onChange={handleUpload} />
-          <button onClick={() => fileRef.current?.click()} disabled={uploading}
-            className="w-full flex items-center justify-center gap-2 bg-green-700 hover:bg-green-800 disabled:opacity-50 text-white font-semibold py-2.5 rounded-xl transition text-sm">
-            <Upload size={14} /> {uploading ? 'Uploading…' : 'Share File with Class'}
+        <div className="shrink-0 pb-3 border-b border-gray-900/10">
+          <input type="file" ref={fileRef} className="hidden" onChange={handleUpload} aria-label="Share a file" />
+          <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className={`${btnSm} w-full`}>
+            {uploading ? 'Uploading…' : 'Share a file with the class'}
           </button>
         </div>
       )}
-      <div className="flex-1 overflow-y-auto space-y-2 pt-3">
+      <ul className="flex-1 overflow-y-auto pt-2">
         {files.length === 0 ? (
-          <p className="text-center text-sm text-gray-400 py-8">No files shared yet</p>
-        ) : (
-          files.map((f, i) => (
-            <a key={i} href={f.fileUrl} target="_blank" rel="noreferrer"
-              className="flex items-center gap-3 p-3 bg-gray-50 hover:bg-green-50 rounded-xl transition group">
-              <span className="text-xl shrink-0">{extIcon(f.name)}</span>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-800 truncate">{f.name}</p>
-                <p className="text-xs text-gray-400">{f.uploadedBy}</p>
-              </div>
-              <Download size={14} className="text-gray-300 group-hover:text-green-600 shrink-0" />
+          <li className="text-[14px] text-gray-700 py-6">Nothing shared yet.</li>
+        ) : files.map((f, i) => (
+          <li key={i} className="border-b border-gray-900/10">
+            <a href={f.fileUrl} target="_blank" rel="noreferrer" className="group flex items-center gap-3 py-2.5">
+              <span className="w-12 text-[11px] font-semibold uppercase tracking-[0.08em] text-gray-600 shrink-0">{fileKind(f.name)}</span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-[14px] font-semibold text-gray-900 truncate group-hover:underline">{f.name}</span>
+                {f.uploadedBy && <span className="block text-[12px] text-gray-600">{f.uploadedBy}</span>}
+              </span>
+              <Download size={14} className="text-gray-500 group-hover:text-gray-900 shrink-0" aria-hidden="true" />
             </a>
-          ))
-        )}
-      </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
 
-// ── Homework Panel ───────────────────────────────────────────────────────────
 function LiveHomeworkPanel({ roomId, role, userId }) {
   const [homeworks, setHomeworks]   = useState([]);
   const [loading, setLoading]       = useState(true);
@@ -1127,62 +901,55 @@ function LiveHomeworkPanel({ roomId, role, userId }) {
 
   const createHw = async (e) => {
     e.preventDefault();
-    if (!form.title) return toast.error('Title required');
+    if (!form.title) return toast.error('Give the homework a title.');
     setCreating(true);
     try {
       await api.post('/homework', { ...form, roomId });
       setForm({ title: '', description: '', dueDate: '' });
-      toast.success('Homework assigned');
+      toast.success('Homework set');
       load();
-    } catch { toast.error('Failed to assign homework'); }
+    } catch { toast.error('We couldn’t set that homework.'); }
     finally { setCreating(false); }
   };
 
   const submitHw = async (hwId, text) => {
     try {
       await api.patch(`/homework/${hwId}/submit`, { submission: { text } });
-      toast.success('Submitted!');
+      toast.success('Handed in');
       load();
-    } catch { toast.error('Submit failed'); }
+    } catch { toast.error('That didn’t send. Please try again.'); }
   };
 
   const gradeHw = async (hwId, score, feedback) => {
     try {
       await api.patch(`/homework/${hwId}/grade`, { grade: { score, feedback } });
-      toast.success('Graded');
+      toast.success('Marked');
       load();
-    } catch { toast.error('Grade failed'); }
+    } catch { toast.error('We couldn’t save that mark.'); }
   };
 
-  if (loading) return <div className="flex justify-center py-8"><div className="w-6 h-6 border-2 border-green-200 border-t-green-700 rounded-full animate-spin" /></div>;
+  if (loading) return <Loading />;
 
   return (
     <div className="flex flex-col gap-4 h-full overflow-y-auto">
       {role === 'tutor' && (
-        <form onSubmit={createHw} className="bg-green-50 border border-green-100 rounded-xl p-4 space-y-2 shrink-0">
-          <p className="text-xs font-bold text-green-800 mb-1">Assign Homework</p>
-          <input className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-green-400"
-            placeholder="Title *" value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} />
-          <textarea rows={2} className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-green-400 resize-none"
-            placeholder="Instructions (optional)" value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} />
-          <input type="date" className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-green-400"
-            value={form.dueDate} onChange={e => setForm(p => ({ ...p, dueDate: e.target.value }))} />
-          <button type="submit" disabled={creating}
-            className="w-full bg-green-700 hover:bg-green-800 disabled:opacity-50 text-white font-semibold py-2 rounded-lg text-sm transition">
-            {creating ? 'Assigning…' : 'Assign'}
-          </button>
+        <form onSubmit={createHw} className="space-y-2 pb-4 border-b border-gray-900/10 shrink-0">
+          <p className="text-[13px] font-semibold text-gray-900">Set homework</p>
+          <input className={input} placeholder="Title" aria-label="Homework title" value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} />
+          <textarea rows={2} className={`${input} resize-none`} placeholder="Instructions (optional)" aria-label="Instructions" value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
+          <input type="date" className={input} aria-label="Due date" value={form.dueDate} onChange={(e) => setForm((p) => ({ ...p, dueDate: e.target.value }))} />
+          <button type="submit" disabled={creating} className={`${btnSm} w-full`}>{creating ? 'Setting…' : 'Set homework'}</button>
         </form>
       )}
-
-      <div className="space-y-3">
-        {homeworks.length === 0 && <p className="text-center text-sm text-gray-400 py-6">No homework yet</p>}
-        {homeworks.map(hw => (
-          <HwCard key={hw._id} hw={hw} role={role} userId={userId} onSubmit={submitHw} onGrade={gradeHw} />
-        ))}
-      </div>
+      {homeworks.length === 0 && <p className="text-[14px] text-gray-700">No homework yet.</p>}
+      <ul className="space-y-3">
+        {homeworks.map((hw) => <HwCard key={hw._id} hw={hw} role={role} userId={userId} onSubmit={submitHw} onGrade={gradeHw} />)}
+      </ul>
     </div>
   );
 }
+
+const HW_STATUS = { assigned: { status: 'pending', label: 'To do' }, submitted: { status: 'in-review', label: 'Handed in' }, graded: { status: 'completed', label: 'Marked' } };
 
 function HwCard({ hw, role, onSubmit, onGrade }) {
   const [submitting, setSubmitting] = useState(false);
@@ -1190,162 +957,86 @@ function HwCard({ hw, role, onSubmit, onGrade }) {
   const [text, setText]             = useState('');
   const [score, setScore]           = useState('');
   const [feedback, setFeedback]     = useState('');
-
-  const statusColor = {
-    assigned:  'bg-blue-100 text-blue-700',
-    submitted: 'bg-amber-100 text-amber-700',
-    graded:    'bg-green-100 text-green-700',
-  }[hw.status] || 'bg-gray-100 text-gray-500';
+  const st = HW_STATUS[hw.status] || { status: hw.status, label: hw.status };
 
   return (
-    <div className="bg-white border border-gray-100 rounded-xl p-4 shadow-sm space-y-2">
+    <li className="border border-gray-900/10 p-3.5 space-y-2">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-bold text-gray-900">{hw.title}</p>
-        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${statusColor}`}>{hw.status}</span>
+        <p className="text-[14px] font-semibold text-gray-900">{hw.title}</p>
+        <StatusText status={st.status} label={st.label} />
       </div>
-      {hw.description && <p className="text-xs text-gray-500">{hw.description}</p>}
-      {hw.dueDate && (
-        <p className="text-xs text-gray-400 flex items-center gap-1"><Clock size={10} /> Due {new Date(hw.dueDate).toLocaleDateString()}</p>
-      )}
+      {hw.description && <p className="text-[13px] text-gray-700">{hw.description}</p>}
+      {hw.dueDate && <p className="text-[12.5px] text-gray-600">Due {fmt(hw.dueDate)}</p>}
 
-      {/* Student: submit */}
       {role === 'student' && hw.status === 'assigned' && (
-        <div className="space-y-1 pt-1">
-          <textarea rows={2} className="w-full border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-green-400 resize-none"
-            placeholder="Your answer…" value={text} onChange={e => setText(e.target.value)} />
-          <button disabled={submitting || !text} onClick={async () => { setSubmitting(true); await onSubmit(hw._id, text); setSubmitting(false); }}
-            className="w-full bg-green-700 hover:bg-green-800 disabled:opacity-50 text-white font-semibold py-1.5 rounded-lg text-xs transition">
-            {submitting ? 'Submitting…' : 'Submit'}
+        <div className="space-y-2 pt-1">
+          <textarea rows={2} className={`${input} resize-none`} placeholder="Your answer" aria-label="Your answer" value={text} onChange={(e) => setText(e.target.value)} />
+          <button type="button" disabled={submitting || !text} onClick={async () => { setSubmitting(true); await onSubmit(hw._id, text); setSubmitting(false); }} className={`${btnSm} w-full`}>
+            {submitting ? 'Handing in…' : 'Hand in'}
           </button>
         </div>
       )}
 
-      {/* Submission display */}
-      {hw.submission?.text && (
-        <div className="bg-gray-50 rounded-lg p-2.5 text-xs text-gray-600">
-          <p className="font-semibold text-gray-700 mb-0.5">Student answer:</p>
-          <p>{hw.submission.text}</p>
-        </div>
-      )}
+      {hw.submission?.text && <Note from="Answer">{hw.submission.text}</Note>}
 
-      {/* Tutor: grade */}
       {role === 'tutor' && hw.status === 'submitted' && (
-        <div className="space-y-1 pt-1">
-          <input type="number" min={0} max={100} placeholder="Score /100"
-            className="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-green-400"
-            value={score} onChange={e => setScore(e.target.value)} />
-          <input placeholder="Feedback (optional)"
-            className="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-green-400"
-            value={feedback} onChange={e => setFeedback(e.target.value)} />
-          <button disabled={grading || !score} onClick={async () => { setGrading(true); await onGrade(hw._id, Number(score), feedback); setGrading(false); }}
-            className="w-full bg-green-700 hover:bg-green-800 disabled:opacity-50 text-white font-semibold py-1.5 rounded-lg text-xs transition">
-            {grading ? 'Grading…' : 'Submit Grade'}
+        <div className="space-y-2 pt-1">
+          <input type="number" min={0} max={100} placeholder="Mark out of 100" aria-label="Mark out of 100" className={input} value={score} onChange={(e) => setScore(e.target.value)} />
+          <input placeholder="Comment (optional)" aria-label="Comment" className={input} value={feedback} onChange={(e) => setFeedback(e.target.value)} />
+          <button type="button" disabled={grading || !score} onClick={async () => { setGrading(true); await onGrade(hw._id, Number(score), feedback); setGrading(false); }} className={`${btnSm} w-full`}>
+            {grading ? 'Saving…' : 'Save mark'}
           </button>
         </div>
       )}
 
-      {/* Grade display */}
       {hw.grade?.score != null && (
-        <div className="bg-green-50 border border-green-100 rounded-lg p-2.5 text-xs">
-          <p className="font-bold text-green-800">Grade: {hw.grade.score}/100</p>
-          {hw.grade.feedback && <p className="text-green-700 mt-0.5">{hw.grade.feedback}</p>}
-        </div>
+        <p className="text-[14px] text-gray-900"><span className="font-semibold">{hw.grade.score}/100</span>{hw.grade.feedback && <span className="text-gray-700"> · {hw.grade.feedback}</span>}</p>
       )}
-    </div>
+    </li>
   );
 }
 
-// ── Live Session View ────────────────────────────────────────────────────────
 function LiveSessionView({ session, role, roomId, onLeave }) {
   const [panel, setPanel] = useState('board');
 
-  const subject    = session.notes?.match(/Subject: ([^|]+)/)?.[1]?.trim()
-    || session.notes?.slice(0, 50) || 'Live Class';
-  const tutorName  = session.notes?.match(/Tutor: ([^|]+)/)?.[1]?.trim();
+  const subject     = session.notes?.match(/Subject: ([^|]+)/)?.[1]?.trim() || session.notes?.slice(0, 50) || 'Live class';
+  const tutorName   = session.notes?.match(/Tutor: ([^|]+)/)?.[1]?.trim();
   const studentName = session.user?.name || session.name || 'Student';
   const counterpart = role === 'student' ? tutorName : studentName;
 
-  // Jitsi room — unique per booking, sanitized
   const jitsiRoom = `NaijaOverseas-${roomId.replace(/[^a-zA-Z0-9]/g, '-')}`;
   const jitsiUrl  = `https://meet.jit.si/${jitsiRoom}`;
 
-  const panels = [
-    { id: 'board',    label: 'Whiteboard', Icon: PenLine    },
-    { id: 'files',    label: 'Files',      Icon: FolderOpen },
-    { id: 'homework', label: 'Homework',   Icon: BookOpen   },
-  ];
-
   return (
     <div className="flex flex-col gap-4 h-full">
-
-      {/* Session header */}
-      <div className="flex items-center gap-3 bg-gray-900 rounded-2xl px-5 py-3.5 flex-wrap">
-        <div className="flex items-center gap-2 flex-1 min-w-0">
-          <span className="w-3 h-3 rounded-full bg-green-400 animate-pulse shrink-0" />
-          <div className="min-w-0">
-            <p className="text-white font-bold text-sm truncate">{subject}</p>
-            {counterpart && (
-              <p className="text-gray-400 text-xs truncate">
-                {role === 'student' ? 'Tutor' : 'Student'}: {counterpart} · {session.timeSlot}
-              </p>
-            )}
-          </div>
+      <div className="flex items-center gap-4 bg-gray-950 text-white px-5 py-3 flex-wrap">
+        <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse shrink-0" aria-hidden="true" />
+        <div className="flex-1 min-w-0">
+          <p className="font-semibold text-[15px] truncate">{subject}</p>
+          {counterpart && <p className="text-white/70 text-[13px] truncate">with {counterpart}{session.timeSlot ? ` · ${session.timeSlot}` : ''}</p>}
         </div>
-        <ClassCountdown date={session.date} timeSlot={session.timeSlot} />
-        <button onClick={onLeave}
-          className="flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition shrink-0">
-          <X size={12} /> Leave
+        <span className="text-white/80 [&_span]:text-white/80"><ClassCountdown date={session.date} timeSlot={session.timeSlot} /></span>
+        <button type="button" onClick={onLeave} className="min-h-9 px-4 rounded-full border border-white/40 text-white text-[13px] font-semibold hover:bg-white hover:text-gray-900 transition-colors shrink-0">
+          Leave class
         </button>
       </div>
 
-      {/* Main area: video + side panel */}
       <div className="flex flex-col xl:flex-row gap-4 flex-1 min-h-0">
-
-        {/* Jitsi video embed */}
         <div className="xl:flex-1 min-w-0">
-          <div className="relative bg-gray-950 rounded-2xl overflow-hidden" style={{ paddingBottom: '56.25%' }}>
-            <iframe
-              src={jitsiUrl}
-              allow="camera; microphone; fullscreen; display-capture; autoplay"
-              className="absolute inset-0 w-full h-full border-0"
-              title="Live Class Video"
-            />
+          <div className="relative bg-gray-950 overflow-hidden" style={{ paddingBottom: '56.25%' }}>
+            <iframe src={jitsiUrl} allow="camera; microphone; fullscreen; display-capture; autoplay" className="absolute inset-0 w-full h-full border-0" title="Live class video" />
           </div>
-          <p className="text-[10px] text-gray-400 text-center mt-1.5">
-            Powered by Jitsi Meet · Room: {jitsiRoom}
-          </p>
+          <p className="text-[12px] text-gray-600 mt-1.5">Video by Jitsi Meet · room {jitsiRoom}</p>
         </div>
 
-        {/* Tools side panel */}
         <div className="xl:w-80 flex flex-col min-h-0">
-          {/* Panel tabs */}
-          <div className="flex bg-gray-100 rounded-xl p-1 gap-1 shrink-0 mb-3">
-            {panels.map(({ id, label, Icon }) => (
-              <button key={id} onClick={() => setPanel(id)}
-                className={`flex-1 flex items-center justify-center gap-1 py-2 rounded-lg text-xs font-bold transition ${
-                  panel === id ? 'bg-white text-green-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'
-                }`}>
-                <Icon size={12} /> {label}
-              </button>
-            ))}
+          <div className="mb-3 shrink-0">
+            <FilterTabs value={panel} onChange={setPanel} label="Class tools" options={[['board', 'Whiteboard'], ['files', 'Files'], ['homework', 'Homework']]} />
           </div>
-
-          {/* Panel content — fixed height */}
-          <div className="flex-1 min-h-0 rounded-2xl border border-gray-100 overflow-hidden bg-white shadow-sm"
-               style={{ height: '420px' }}>
-            {panel === 'board' && (
-              <LiveWhiteboard roomId={roomId} isTutor={role === 'tutor'} />
-            )}
-            {panel === 'files' && (
-              <div className="p-4 h-full overflow-y-auto">
-                <LiveFilesPanel roomId={roomId} role={role} />
-              </div>
-            )}
-            {panel === 'homework' && (
-              <div className="p-4 h-full overflow-y-auto">
-                <LiveHomeworkPanel roomId={roomId} role={role} />
-              </div>
-            )}
+          <div className={`flex-1 min-h-0 ${box} overflow-hidden`} style={{ height: '420px' }}>
+            {panel === 'board' && <LiveWhiteboard roomId={roomId} isTutor={role === 'tutor'} />}
+            {panel === 'files' && <div className="p-4 h-full overflow-y-auto"><LiveFilesPanel roomId={roomId} role={role} /></div>}
+            {panel === 'homework' && <div className="p-4 h-full overflow-y-auto"><LiveHomeworkPanel roomId={roomId} role={role} /></div>}
           </div>
         </div>
       </div>
@@ -1353,103 +1044,67 @@ function LiveSessionView({ session, role, roomId, onLeave }) {
   );
 }
 
-// ── Schedule View (no active session) ───────────────────────────────────────
 function SessionScheduleView({ sessions, role, onEnterSession }) {
   const upcoming = sessions
-    .filter(s => s.status === 'confirmed')
+    .filter((s) => s.status === 'confirmed')
     .sort((a, b) => new Date(a.date) - new Date(b.date))
     .slice(0, 5);
 
   return (
-    <div className="space-y-6">
-      {/* Today banner */}
+    <div className="space-y-10 max-w-5xl">
       <TodayScheduleBanner sessions={sessions} role={role} />
 
-      {/* Upcoming list */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-50">
-          <h3 className="font-bold text-gray-900 text-sm">Upcoming Sessions</h3>
-        </div>
-        {upcoming.length === 0 ? (
-          <div className="px-5 py-12 text-center">
-            <Radio size={32} className="text-gray-200 mx-auto mb-3" />
-            <p className="text-sm text-gray-500 font-medium">No upcoming sessions confirmed</p>
-            <p className="text-xs text-gray-400 mt-1">Sessions appear here once your tutor confirms them</p>
-          </div>
-        ) : (
-          <div className="divide-y divide-gray-50">
-            {upcoming.map(s => {
-              const subject = s.notes?.match(/Subject: ([^|]+)/)?.[1]?.trim()
-                || s.notes?.slice(0, 40) || 'Tutoring Session';
-              const tutorName = s.notes?.match(/Tutor: ([^|]+)/)?.[1]?.trim();
-              const studentName = s.user?.name || s.name || 'Student';
-              const counterpart = role === 'student' ? tutorName : studentName;
-              const roomId = extractRoomId(s.callLink);
-
-              return (
-                <div key={s._id} className="px-5 py-4 flex items-center gap-4">
-                  {/* Date block */}
-                  <div className="shrink-0 text-center bg-gray-50 rounded-xl px-3 py-2 min-w-16">
-                    <p className="text-[9px] font-bold text-gray-400 uppercase">
-                      {new Date(s.date).toLocaleDateString('en-GB', { month: 'short' })}
-                    </p>
-                    <p className="text-xl font-extrabold text-gray-900 leading-tight">
-                      {new Date(s.date).getDate()}
-                    </p>
-                  </div>
-
-                  {/* Details */}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-gray-900 truncate">{subject}</p>
-                    {counterpart && (
-                      <p className="text-xs text-gray-500 truncate">
-                        {role === 'student' ? 'with' : 'Student:'} {counterpart}
-                      </p>
-                    )}
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-xs text-gray-400 flex items-center gap-1">
-                        <Clock size={10} /> {s.timeSlot}
-                      </span>
-                      <ClassCountdown date={s.date} timeSlot={s.timeSlot} />
+      <div className="grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-8 items-start">
+        <section>
+          <SectionTitle>Coming up</SectionTitle>
+          {upcoming.length === 0 ? (
+            <Empty text="No confirmed classes yet.">{role === 'student' ? 'Classes show up here once your tutor confirms them.' : 'Classes show up here once you confirm a booking.'}</Empty>
+          ) : (
+            <ul className={box}>
+              {upcoming.map((s) => {
+                const subject = s.notes?.match(/Subject: ([^|]+)/)?.[1]?.trim() || s.notes?.slice(0, 40) || 'Tutoring session';
+                const tutorName = s.notes?.match(/Tutor: ([^|]+)/)?.[1]?.trim();
+                const counterpart = role === 'student' ? tutorName : (s.user?.name || s.name || 'Student');
+                const roomId = extractRoomId(s.callLink);
+                const d = new Date(s.date);
+                return (
+                  <li key={s._id} className="px-5 py-4 flex items-center gap-4 border-b border-gray-900/10 last:border-0">
+                    <div className="w-12 shrink-0 text-center">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-600">{d.toLocaleDateString('en-GB', { month: 'short' })}</p>
+                      <p className="font-display text-[1.7rem] leading-none text-gray-900">{d.getDate()}</p>
                     </div>
-                  </div>
-
-                  {/* Enter button */}
-                  {roomId && (
-                    <button onClick={() => onEnterSession(s, roomId)}
-                      className="shrink-0 flex items-center gap-1.5 bg-green-700 hover:bg-green-800 text-white text-xs font-bold px-3 py-2 rounded-xl transition">
-                      <Video size={12} /> Enter
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Info card */}
-      <div className="bg-linear-to-br from-green-700 to-emerald-700 rounded-2xl p-6 text-white">
-        <div className="flex items-start gap-4">
-          <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center shrink-0">
-            <Radio size={22} className="text-white" />
-          </div>
-          <div>
-            <h3 className="font-extrabold text-base">How Live Classes Work</h3>
-            <ul className="text-green-100 text-sm mt-2 space-y-1">
-              <li>• Book a session with your tutor from the dashboard</li>
-              <li>• Once confirmed, your class appears here</li>
-              <li>• Enter up to 10 minutes before your scheduled time</li>
-              <li>• Video · Whiteboard · Files · Homework — all in one place</li>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[14px] font-semibold text-gray-900 truncate">{subject}{counterpart ? <span className="font-normal text-gray-700"> with {counterpart}</span> : null}</p>
+                      <p className="text-[13px] text-gray-600">{s.timeSlot} · <ClassCountdown date={s.date} timeSlot={s.timeSlot} /></p>
+                    </div>
+                    {roomId && <button type="button" onClick={() => onEnterSession(s, roomId)} className={btnSm}>Go in</button>}
+                  </li>
+                );
+              })}
             </ul>
-          </div>
-        </div>
+          )}
+        </section>
+
+        <section>
+          <h2 className={eyebrow}>How live classes work</h2>
+          <ol className="mt-3 border-t border-gray-900">
+            {[
+              'Book a session with a tutor.',
+              'Once it’s confirmed, it shows up here.',
+              'Come in up to 10 minutes before the start time.',
+              'Video, whiteboard, files and homework are all in the one room.',
+            ].map((t, i) => (
+              <li key={t} className="flex gap-3 py-3 border-b border-gray-900/15 text-[14px] text-gray-800">
+                <span className="font-display text-[1.2rem] leading-none text-gray-500 w-4 tabular-nums">{i + 1}</span>{t}
+              </li>
+            ))}
+          </ol>
+        </section>
       </div>
     </div>
   );
 }
 
-// ── Main LiveClassTab ────────────────────────────────────────────────────────
 function LiveClassTab({ role }) {
   const [searchParams] = useSearchParams();
   const sessionParam   = searchParams.get('session');
@@ -1460,101 +1115,36 @@ function LiveClassTab({ role }) {
   const [activeRoomId,  setActiveRoomId]  = useState(null);
 
   useEffect(() => {
-    const endpoint = role === 'tutor'
-      ? '/tutors/me/bookings'
-      : '/bookings/my?service=tutoring-session';
-
+    const endpoint = role === 'tutor' ? '/tutors/me/bookings' : '/bookings/my?service=tutoring-session';
     api.get(endpoint)
       .then(({ data }) => {
-        const all = (data.bookings || []).filter(b => b.status === 'confirmed');
+        const all = (data.bookings || []).filter((b) => b.status === 'confirmed');
         setSessions(all);
         // Auto-enter session if ?session= param is present in URL
         if (sessionParam) {
-          const match = all.find(b => extractRoomId(b.callLink) === sessionParam);
-          if (match) {
-            setActiveSession(match);
-            setActiveRoomId(sessionParam);
-          } else {
-            // Session param given but no matching booking — treat as ad-hoc room
-            setActiveRoomId(sessionParam);
-          }
+          const match = all.find((b) => extractRoomId(b.callLink) === sessionParam);
+          if (match) setActiveSession(match);
+          setActiveRoomId(sessionParam); // no matching booking = ad-hoc room
         }
       })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [role, sessionParam]);
 
-  const enterSession = (session, roomId) => {
-    setActiveSession(session);
-    setActiveRoomId(roomId);
-  };
-
-  const leaveSession = () => {
-    setActiveSession(null);
-    setActiveRoomId(null);
-  };
-
-  if (loading) return (
-    <div className="flex items-center justify-center py-24">
-      <div className="w-8 h-8 border-4 border-green-200 border-t-green-700 rounded-full animate-spin" />
-    </div>
-  );
+  if (loading) return <Spinner />;
 
   if (activeRoomId) {
     return (
       <LiveSessionView
-        session={activeSession || { date: new Date().toISOString(), timeSlot: '', notes: 'Ad-hoc Session', name: '' }}
+        session={activeSession || { date: new Date().toISOString(), timeSlot: '', notes: 'Open class', name: '' }}
         role={role}
         roomId={activeRoomId}
-        onLeave={leaveSession}
+        onLeave={() => { setActiveSession(null); setActiveRoomId(null); }}
       />
     );
   }
 
-  return (
-    <SessionScheduleView
-      sessions={sessions}
-      role={role}
-      onEnterSession={enterSession}
-    />
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Shared UI helpers
-// ─────────────────────────────────────────────────────────────────────────────
-function StatCard({ icon: Icon, label, value, color }) {
-  const colors = {
-    green:  'bg-green-50 text-green-700',
-    blue:   'bg-blue-50 text-blue-700',
-    purple: 'bg-purple-50 text-purple-700',
-    orange: 'bg-orange-50 text-orange-600',
-  };
-  return (
-    <div className="bg-white rounded-2xl border border-gray-100 p-4 shadow-sm">
-      <div className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3 ${colors[color]}`}>
-        <Icon size={17} />
-      </div>
-      <p className="text-xl font-bold text-gray-900">{value ?? '—'}</p>
-      <p className="text-xs text-gray-500 mt-0.5">{label}</p>
-    </div>
-  );
-}
-
-function Spinner() {
-  return (
-    <div className="flex items-center justify-center py-16">
-      <div className="w-8 h-8 border-4 border-green-200 border-t-green-700 rounded-full animate-spin" />
-    </div>
-  );
-}
-
-function Empty({ text }) {
-  return (
-    <div className="bg-white rounded-2xl border border-dashed border-gray-200 p-10 text-center">
-      <p className="text-gray-400 text-sm">{text}</p>
-    </div>
-  );
+  return <SessionScheduleView sessions={sessions} role={role} onEnterSession={(s, id) => { setActiveSession(s); setActiveRoomId(id); }} />;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1564,16 +1154,12 @@ export default function LearningDashboard() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [tab, setTab] = useState('overview');
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState(null); // tutor only
-
   const [searchParams] = useSearchParams();
 
   const role = user?.role || 'student';
   const userId = user?._id || user?.id;
-
   const tabs = role === 'tutor' ? TUTOR_TABS : role === 'parent' ? PARENT_TABS : STUDENT_TABS;
-
   const isTutorWithStudent = role === 'tutor' && selectedStudent;
 
   // Auto-switch to Live Class tab when ?session= param is in the URL
@@ -1581,14 +1167,14 @@ export default function LearningDashboard() {
     if (searchParams.get('session')) setTab('liveclass');
   }, [searchParams]);
 
-  function handleLogout() { logout(); navigate('/'); }
+  const handleLogout = () => { logout(); navigate('/'); };
 
-  function renderTab() {
+  const renderTab = () => {
     const sid = selectedStudent?._id;
     const sname = selectedStudent?.name;
     switch (tab) {
-      case 'overview':   return <OverviewTab role={role} userId={userId} studentId={sid} studentName={sname} setTab={setTab} />;
-      case 'liveclass':  return <LiveClassTab role={role} userId={userId} />;
+      case 'overview':   return <OverviewTab role={role} userId={userId} studentId={sid} setTab={setTab} />;
+      case 'liveclass':  return <LiveClassTab role={role} />;
       case 'notes':      return <NotesTab role={role} studentId={sid} />;
       case 'quizzes':    return <QuizzesTab role={role} studentId={sid} />;
       case 'chat':       return <ChatTab role={role} userId={userId} fixedContact={isTutorWithStudent ? selectedStudent : undefined} />;
@@ -1596,162 +1182,61 @@ export default function LearningDashboard() {
       case 'reports':    return isTutorWithStudent ? <ReportsTab studentId={sid} studentName={sname} /> : null;
       default:           return null;
     }
-  }
+  };
 
-  const dashLink = role === 'tutor' ? '/dashboard/tutor'
-    : role === 'parent' ? '/dashboard/parent'
-    : '/dashboard/student';
+  const dashLink = role === 'tutor' ? '/dashboard/tutor' : role === 'parent' ? '/dashboard/parent' : '/dashboard/student';
 
-  const pageTitle = tab === 'overview' && isTutorWithStudent
-    ? `${selectedStudent.name}'s Overview`
-    : tabs.find(t => t.id === tab)?.label || 'Learning Hub';
+  const pick = (id) => {
+    if (id === '__students') { setSelectedStudent(null); setTab('overview'); return; }
+    setTab(id);
+  };
+  const live = tabs.find((t) => t.id === 'liveclass') || { id: 'liveclass', label: 'Live class', icon: Radio };
+  const studyTabs = tabs.filter((t) => t.id !== 'liveclass');
+  const sections = [
+    { items: [{ ...live, label: 'Live class' }] },
+    role === 'tutor'
+      ? { label: isTutorWithStudent ? selectedStudent.name : 'Students', items: [
+          { id: '__students', label: isTutorWithStudent ? 'All students' : 'Choose a student', icon: Users },
+          ...(isTutorWithStudent ? studyTabs : []),
+        ] }
+      : { label: 'Learning', items: studyTabs },
+    { label: 'Account', items: [
+      { label: 'Back to my dashboard', icon: LayoutDashboard, to: dashLink },
+      { label: 'Back to the site', icon: ArrowRight, to: '/' },
+    ] },
+  ];
+  const pickingStudent = role === 'tutor' && !selectedStudent && tab !== 'liveclass';
+  const activeId = pickingStudent ? '__students' : tab;
+  const tabLabel = tabs.find((t) => t.id === tab)?.label || 'Learning hub';
+  const title = pickingStudent ? 'Your students'
+    : isTutorWithStudent && tab === 'overview' ? selectedStudent.name
+    : tab === 'overview' ? 'Learning hub'
+    : tabLabel;
+  const subtitle = pickingStudent
+    ? 'Notes, quizzes, chat and progress for each student you teach.'
+    : isTutorWithStudent ? `Working with ${selectedStudent.name}.`
+    : tab === 'liveclass' ? 'Your video classroom, whiteboard and homework.'
+    : role === 'parent' ? 'Notes, quizzes and reports from your child’s tutor.'
+    : 'Notes, practice quizzes and messages from your tutor.';
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
-
-      {/* ── Sidebar ── */}
-      <aside className={`
-        fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-100 shadow-xl flex flex-col
-        transition-transform duration-300
-        ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-        lg:translate-x-0 lg:static lg:shadow-none
-      `}>
-        <div className="px-5 py-5 border-b border-gray-100">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 bg-green-700 rounded-xl flex items-center justify-center shrink-0">
-              <GraduationCap size={18} className="text-white" />
-            </div>
-            <div>
-              <p className="font-bold text-gray-900 text-sm">Learning Hub</p>
-              <p className="text-xs text-gray-400 capitalize">{role} portal</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Student badge (tutor) */}
-        {isTutorWithStudent && (
-          <div className="mx-3 mt-3 bg-green-50 border border-green-100 rounded-xl px-3 py-2.5 flex items-center gap-2">
-            <div className="w-7 h-7 bg-green-700 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">
-              {selectedStudent.name.charAt(0).toUpperCase()}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-bold text-green-900 truncate">{selectedStudent.name}</p>
-              <p className="text-[10px] text-green-600">Selected student</p>
-            </div>
-            <button onClick={() => { setSelectedStudent(null); setTab('overview'); }}
-              className="text-green-400 hover:text-green-700 transition shrink-0">
-              <ChevronLeft size={14} />
-            </button>
-          </div>
-        )}
-
-        <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto mt-1">
-          {/* Tutor: show student picker option when no student is selected */}
-          {/* Live Class is always accessible — no student selection needed */}
-          <button onClick={() => { setTab('liveclass'); setSidebarOpen(false); }}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
-              tab === 'liveclass' ? 'bg-green-700 text-white shadow-lg shadow-green-900/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-            }`}>
-            <Radio size={16} className="shrink-0" />
-            Live Class
-            {tab !== 'liveclass' && <span className="ml-auto w-2 h-2 rounded-full bg-green-400 animate-pulse" />}
-          </button>
-
-          {role === 'tutor' && !selectedStudent && (
-            <div className="px-4 py-3 text-xs text-gray-400 italic">
-              Select a student below to unlock other tabs
-            </div>
-          )}
-
-          {(isTutorWithStudent || role !== 'tutor') && tabs.filter(t => t.id !== 'liveclass').map(({ id, label, icon: Icon }) => (
-            <button key={id} onClick={() => { setTab(id); setSidebarOpen(false); }}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
-                tab === id ? 'bg-green-700 text-white shadow-lg shadow-green-900/20' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-              }`}>
-              <Icon size={16} className="shrink-0" />
-              {label}
-            </button>
-          ))}
-        </nav>
-
-        <div className="p-4 border-t border-gray-100 space-y-2">
-          <button onClick={() => navigate(dashLink)}
-            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-gray-600 hover:bg-gray-50 transition font-medium">
-            <LayoutDashboard size={15} /> Back to Dashboard
-          </button>
-          <button onClick={handleLogout}
-            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-red-600 hover:bg-red-50 transition font-medium">
-            <LogOut size={15} /> Log out
-          </button>
-        </div>
-      </aside>
-
-      {sidebarOpen && (
-        <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setSidebarOpen(false)} />
+    <DashboardShell
+      portal="Learning hub"
+      sections={sections}
+      activeId={activeId}
+      onSelect={pick}
+      user={user}
+      onLogout={handleLogout}
+      title={title}
+      subtitle={subtitle}
+      actions={isTutorWithStudent && (
+        <button type="button" onClick={() => pick('__students')} className="inline-flex items-center gap-1 min-h-10 text-[14px] font-semibold text-gray-900 underline underline-offset-4 decoration-1">
+          <ChevronLeft size={15} aria-hidden="true" /> All students
+        </button>
       )}
-
-      {/* ── Main content ── */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 bg-white border-b border-gray-100 px-4 sm:px-6 h-16 flex items-center gap-4">
-          <button className="lg:hidden text-gray-600 hover:text-gray-900" onClick={() => setSidebarOpen(true)}>
-            <Menu size={22} />
-          </button>
-
-          {/* Back to student list (tutor with student selected) */}
-          {isTutorWithStudent && (
-            <button onClick={() => { setSelectedStudent(null); setTab('overview'); }}
-              className="hidden lg:flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 transition font-medium">
-              <ChevronLeft size={16} /> All Students
-            </button>
-          )}
-
-          <div className="flex-1 min-w-0">
-            <h1 className="font-bold text-gray-900 text-base truncate">{pageTitle}</h1>
-            <p className="text-xs text-gray-400 capitalize">{user?.name} · {role}</p>
-          </div>
-          <div className="w-9 h-9 bg-green-700 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0">
-            {user?.name?.charAt(0)?.toUpperCase() || '?'}
-          </div>
-        </header>
-
-        <main className="flex-1 p-4 sm:p-6 max-w-5xl w-full mx-auto">
-          {/* Tutor: show student picker when no student selected */}
-          {role === 'tutor' && !selectedStudent
-            ? <StudentPicker onSelect={s => { setSelectedStudent(s); setTab('overview'); }} />
-            : renderTab()
-          }
-        </main>
-      </div>
-
-      <style>{`
-        .input {
-          width: 100%;
-          border: 1px solid #e5e7eb;
-          border-radius: 0.75rem;
-          padding: 0.625rem 0.875rem;
-          font-size: 0.875rem;
-          outline: none;
-          transition: border-color 0.15s, box-shadow 0.15s;
-          background: white;
-        }
-        .input:focus { border-color: #16a34a; box-shadow: 0 0 0 3px #bbf7d0; }
-        .btn-primary {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 0.375rem;
-          background: #15803d;
-          color: white;
-          font-weight: 600;
-          font-size: 0.875rem;
-          padding: 0.625rem 1.25rem;
-          border-radius: 0.75rem;
-          transition: background 0.15s;
-          cursor: pointer;
-        }
-        .btn-primary:hover { background: #166534; }
-        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
-      `}</style>
-    </div>
+      wide={tab === 'liveclass'}
+    >
+      {pickingStudent ? <StudentPicker onSelect={(s) => { setSelectedStudent(s); setTab('overview'); }} /> : renderTab()}
+    </DashboardShell>
   );
 }

@@ -346,6 +346,7 @@ router.post('/book', protect, async (req, res) => {
         recurrenceCount: count,
         isTrial:         !!isTrial,
         paymentRef:      isTrial ? paymentRef : undefined,
+        amountPaid:      isTrial && Number(paidAmount) > 0 ? Number(paidAmount) : 0,
         quizResults:     quizResults || undefined,
         status:          'pending',
         ...(i > 0 && created.length > 0 ? { parentBookingId: created[0]._id } : {}),

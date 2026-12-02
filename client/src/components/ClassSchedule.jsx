@@ -1,10 +1,17 @@
 import { useState, useEffect } from 'react';
-import { Timer, Play, Lock, Radio, GraduationCap, ExternalLink, Zap } from 'lucide-react';
 import {
   getClassStatus, getMsUntil, isSessionToday, parseSessionDateTime,
 } from '../utils/classSchedule';
 import api from '../utils/api';
 import toast from 'react-hot-toast';
+
+const pill = 'inline-flex items-center justify-center gap-1.5 rounded-full font-semibold transition-colors shrink-0 whitespace-nowrap';
+const size = (lg) => (lg ? 'w-full min-h-12 px-6 text-[15px]' : 'min-h-9 px-4 text-[13px]');
+const ink = 'bg-gray-900 text-white hover:bg-green-700';
+const marigold = 'bg-yellow-400 text-gray-900 hover:bg-yellow-300';
+const quiet = 'text-gray-600 cursor-default';
+
+const LiveDot = () => <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" aria-hidden="true" />;
 
 /* ── ClassCountdown ────────────────────────────────────────────────────────── */
 export function ClassCountdown({ date, timeSlot }) {
@@ -12,19 +19,16 @@ export function ClassCountdown({ date, timeSlot }) {
   const status = getClassStatus(date, timeSlot);
 
   useEffect(() => {
-    if (!['upcoming', 'soon', 'live'].includes(status)) return;
+    if (!['upcoming', 'soon', 'live'].includes(status)) return undefined;
     const ms = status === 'upcoming' ? 60_000 : 1_000;
-    const id = setInterval(() => setTick(t => t + 1), ms);
+    const id = setInterval(() => setTick((t) => t + 1), ms);
     return () => clearInterval(id);
   }, [status]);
 
   if (status === 'live') return (
-    <span className="inline-flex items-center gap-1.5 text-green-600 font-bold text-xs">
-      <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-      LIVE NOW
-    </span>
+    <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-gray-900"><LiveDot /> Happening now</span>
   );
-  if (status === 'ended') return <span className="text-gray-400 text-xs font-medium">Ended</span>;
+  if (status === 'ended') return <span className="text-[13px] text-gray-600">Finished</span>;
 
   const ms = getMsUntil(date, timeSlot);
   if (!ms || ms < 0) return null;
@@ -32,86 +36,52 @@ export function ClassCountdown({ date, timeSlot }) {
   const h = Math.floor(totalSec / 3600);
   const m = Math.floor((totalSec % 3600) / 60);
   const s = totalSec % 60;
-  const text = h > 0 ? `${h}h ${m}m` : m > 0 ? `${m}m ${s}s` : `${s}s`;
+  const text = h > 0 ? `${h} h ${m} min` : m > 0 ? `${m} min ${s} s` : `${s} s`;
 
   return (
-    <span className={`inline-flex items-center gap-1 text-xs font-semibold ${status === 'soon' ? 'text-amber-600' : 'text-gray-400'}`}>
-      <Timer size={10} />
-      {status === 'soon' ? `Starting in ${text}` : `Starts in ${text}`}
+    <span className={`text-[13px] tabular-nums ${status === 'soon' ? 'font-semibold text-gray-900' : 'text-gray-600'}`}>
+      Starts in {text}
     </span>
   );
 }
 
 /* ── ClassJoinButton (student) ─────────────────────────────────────────────── */
-export function ClassJoinButton({ callLink, date, timeSlot, size = 'sm' }) {
+export function ClassJoinButton({ callLink, date, timeSlot, size: sz = 'sm' }) {
   const status = getClassStatus(date, timeSlot);
-  const lg = size === 'lg';
-  const base = lg
-    ? 'flex items-center justify-center gap-2 w-full py-3 rounded-xl text-sm font-bold transition'
-    : 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition shrink-0';
+  const lg = sz === 'lg';
+  const base = `${pill} ${size(lg)}`;
 
-  if (!callLink) return (
-    <span className={`${base} bg-gray-100 text-gray-400 cursor-default`}>
-      Link not ready
-    </span>
-  );
+  if (!callLink) return <span className={`${base} ${quiet}`}>Link coming soon</span>;
   if (status === 'ended') return (
-    <a href={callLink} target="_blank" rel="noreferrer" className={`${base} bg-gray-200 hover:bg-gray-300 text-gray-500`}>
-      <Play size={lg ? 14 : 11} fill="currentColor" /> Replay
-    </a>
+    <a href={callLink} target="_blank" rel="noreferrer" className={`${base} border border-gray-900/30 text-gray-900 hover:border-gray-900`}>Open the recording</a>
   );
   if (status === 'live') return (
-    <a href={callLink} target="_blank" rel="noreferrer" className={`${base} bg-green-600 hover:bg-green-700 text-white shadow-sm shadow-green-500/30`}>
-      <span className="w-2 h-2 rounded-full bg-white/80 animate-pulse" />
-      Join Now
-    </a>
-  );
-  if (status === 'soon') return (
-    <a href={callLink} target="_blank" rel="noreferrer" className={`${base} bg-amber-500 hover:bg-amber-600 text-white`}>
-      <Play size={lg ? 14 : 11} fill="currentColor" /> Join Class
-    </a>
+    <a href={callLink} target="_blank" rel="noreferrer" className={`${base} ${marigold}`}><LiveDot /> Join now</a>
   );
   return (
-    <a href={callLink} target="_blank" rel="noreferrer" className={`${base} bg-green-700 hover:bg-green-800 text-white`}>
-      <Play size={lg ? 14 : 11} fill="currentColor" /> Join Class
-    </a>
+    <a href={callLink} target="_blank" rel="noreferrer" className={`${base} ${status === 'soon' ? marigold : ink}`}>Join class</a>
   );
 }
 
 /* ── ClassStartButton (tutor) ─────────────────────────────────────────────── */
 // onJoin: optional callback fired when the tutor opens the link (used to notify student)
-export function ClassStartButton({ callLink, date, timeSlot, size = 'sm', onJoin }) {
+export function ClassStartButton({ callLink, date, timeSlot, size: sz = 'sm', onJoin }) {
   const status = getClassStatus(date, timeSlot);
-  const lg = size === 'lg';
-  const base = lg
-    ? 'flex items-center justify-center gap-2 w-full py-3 rounded-xl text-sm font-bold transition'
-    : 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0';
+  const lg = sz === 'lg';
+  const base = `${pill} ${size(lg)}`;
 
-  if (!callLink) return (
-    <span className={`${base} bg-gray-100 text-gray-400 cursor-default`}>No link</span>
-  );
+  if (!callLink) return <span className={`${base} ${quiet}`}>No link yet</span>;
   if (status === 'upcoming') return (
-    <span className={`${base} bg-gray-100 text-gray-400 cursor-not-allowed`} title="Classroom opens 15 minutes before class">
-      <Lock size={lg ? 14 : 11} /> Opens 15m before
+    <span className={`${base} border border-gray-900/15 text-gray-600 cursor-not-allowed`} title="The classroom opens 15 minutes before the start time">
+      Opens 15 min before
     </span>
   );
-  if (status === 'ended') return (
-    <span className={`${base} bg-gray-50 text-gray-300 cursor-default`}>Done</span>
-  );
+  if (status === 'ended') return <span className={`${base} ${quiet}`}>Finished</span>;
 
   const handleClick = () => { if (onJoin) onJoin(); };
-
-  if (status === 'soon') return (
-    <a href={callLink} target="_blank" rel="noreferrer" onClick={handleClick}
-      className={`${base} bg-amber-500 hover:bg-amber-600 text-white`}>
-      <ExternalLink size={lg ? 14 : 11} /> Open Classroom
-    </a>
-  );
   return (
-    <a href={callLink} target="_blank" rel="noreferrer" onClick={handleClick}
-      className={`${base} bg-green-700 hover:bg-green-800 text-white shadow-sm shadow-green-700/30`}>
-      <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-      Start Class
+    <a href={callLink} target="_blank" rel="noreferrer" onClick={handleClick} className={`${base} ${status === 'live' ? marigold : ink}`}>
+      {status === 'live' && <LiveDot />} {status === 'live' ? 'Start class' : 'Open classroom'}
     </a>
   );
 }
@@ -124,7 +94,7 @@ export function TodayScheduleBanner({ sessions = [], role = 'student', onTutorJo
   const [notified, setNotified] = useState({}); // bookingId → true (throttle)
 
   const today = sessions
-    .filter(s => s.status === 'confirmed' && isSessionToday(s.date))
+    .filter((s) => s.status === 'confirmed' && isSessionToday(s.date))
     .sort((a, b) => {
       const ta = parseSessionDateTime(a.date, a.timeSlot)?.getTime() ?? 0;
       const tb = parseSessionDateTime(b.date, b.timeSlot)?.getTime() ?? 0;
@@ -133,115 +103,65 @@ export function TodayScheduleBanner({ sessions = [], role = 'student', onTutorJo
 
   if (today.length === 0) return null;
 
-  const liveNow   = today.some(s => getClassStatus(s.date, s.timeSlot) === 'live');
-  const startSoon = !liveNow && today.some(s => getClassStatus(s.date, s.timeSlot) === 'soon');
-  const headerBg  = liveNow ? 'bg-green-700' : startSoon ? 'bg-amber-500' : 'bg-blue-700';
-  const wrapCls   = liveNow ? 'border-green-300 bg-green-50' : startSoon ? 'border-amber-300 bg-amber-50' : 'border-blue-200 bg-blue-50';
+  const liveNow   = today.some((s) => getClassStatus(s.date, s.timeSlot) === 'live');
+  const startSoon = !liveNow && today.some((s) => getClassStatus(s.date, s.timeSlot) === 'soon');
+  const heading = liveNow ? 'A class is happening now' : startSoon ? 'Your next class starts soon' : 'Today’s classes';
 
   // Tutor opens a session: open link + notify student (once per session per page load)
   const handleTutorOpen = (s) => {
     if (!s.callLink) return;
     window.open(s.callLink, '_blank', 'noopener,noreferrer');
-    if (notified[s._id]) return; // already notified this session in this session
-    setNotified(prev => ({ ...prev, [s._id]: true }));
-    api.post(`/bookings/${s._id}/notify-student`)
-      .then(() => toast.success('Student notified — join link sent to their email!', { icon: '📧' }))
-      .catch(() => {}); // silent — the class still opens
     if (onTutorJoin) onTutorJoin(s._id);
+    if (notified[s._id]) return;
+    setNotified((prev) => ({ ...prev, [s._id]: true }));
+    api.post(`/bookings/${s._id}/notify-student`)
+      .then(() => toast.success('We’ve emailed the student the link.'))
+      .catch(() => {}); // silent — the class still opens
   };
 
   return (
-    <div className={`rounded-2xl overflow-hidden border shadow-sm ${wrapCls}`}>
-      {/* Header */}
-      <div className={`px-5 py-3 flex items-center justify-between ${headerBg}`}>
-        <div className="flex items-center gap-2">
-          {liveNow ? (
-            <><span className="w-2.5 h-2.5 rounded-full bg-white animate-pulse" /><span className="text-white font-bold text-sm">Live Now</span></>
-          ) : startSoon ? (
-            <><Radio size={14} className="text-white shrink-0" /><span className="text-white font-bold text-sm">Starting Soon</span></>
-          ) : (
-            <><GraduationCap size={14} className="text-white shrink-0" /><span className="text-white font-bold text-sm">Today's Schedule</span></>
-          )}
-        </div>
-        <span className="text-white/70 text-xs font-medium">{today.length} session{today.length > 1 ? 's' : ''}</span>
+    <section aria-label={heading} className={`bg-white border border-gray-900/10 ${liveNow || startSoon ? 'border-l-[3px] border-l-yellow-400' : ''}`}>
+      <div className="flex items-baseline justify-between gap-3 px-5 py-4 border-b border-gray-900/10">
+        <h2 className="font-display text-[1.35rem] leading-tight text-gray-900">{heading}</h2>
+        <span className="text-[13px] text-gray-600 shrink-0">{today.length} {today.length === 1 ? 'session' : 'sessions'} today</span>
       </div>
 
-      {/* Session rows */}
-      <div className="divide-y divide-white/50">
-        {today.map(s => {
-          const subject     = s.notes?.match(/Subject: ([^|]+)/)?.[1]?.trim() || s.notes?.slice(0, 50) || 'Tutoring Session';
+      <ul>
+        {today.map((s) => {
+          const subject     = s.notes?.match(/Subject: ([^|]+)/)?.[1]?.trim() || s.notes?.slice(0, 50) || 'Tutoring session';
           const tutorName   = s.notes?.match(/Tutor: ([^|]+)/)?.[1]?.trim();
           const studentName = s.user?.name || s.name || 'Student';
           const sessionStatus = getClassStatus(s.date, s.timeSlot);
-          const canOpen = role === 'tutor' && s.callLink && sessionStatus !== 'upcoming';
+          const who = role === 'student' ? (tutorName ? `with ${tutorName}` : '') : `with ${studentName}`;
 
           return (
-            <div
-              key={s._id}
-              onClick={canOpen ? () => handleTutorOpen(s) : undefined}
-              className={`px-4 py-3.5 flex items-center gap-3 ${sessionStatus === 'live' ? 'bg-green-100/60' : ''} ${canOpen ? 'cursor-pointer hover:bg-white/60 transition-colors active:scale-[.99]' : ''}`}
-            >
-              {/* Time block */}
-              <div className="shrink-0 bg-white rounded-xl px-3 py-2 text-center shadow-sm min-w-[66px]">
-                <p className="text-[9px] font-bold text-gray-400 uppercase leading-none mb-0.5">
-                  {new Date(s.date).toLocaleDateString('en-GB', { weekday: 'short' })}
-                </p>
-                <p className="text-xs font-extrabold text-gray-900 leading-tight whitespace-nowrap">{s.timeSlot}</p>
-              </div>
-
-              {/* Details */}
+            <li key={s._id} className="flex items-center gap-4 px-5 py-3.5 border-b border-gray-900/10 last:border-0">
+              <span className="w-20 shrink-0 text-[15px] font-semibold text-gray-900 tabular-nums">{s.timeSlot}</span>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-gray-900 truncate">{subject}</p>
-                <p className="text-xs text-gray-500 truncate">
-                  {role === 'student' && tutorName ? `Tutor: ${tutorName}` : role === 'tutor' ? `Student: ${studentName}` : ''}
-                </p>
+                <p className="text-[14px] font-semibold text-gray-900 truncate">{subject} <span className="font-normal text-gray-700">{who}</span></p>
                 <ClassCountdown date={s.date} timeSlot={s.timeSlot} />
               </div>
-
-              {/* Action */}
-              <div className="shrink-0" onClick={e => e.stopPropagation()}>
-                {role === 'student' ? (
-                  <ClassJoinButton callLink={s.callLink} date={s.date} timeSlot={s.timeSlot} />
-                ) : (
-                  /* For tutor: visual pill only — row click handles navigation + notify */
-                  s.callLink ? (
-                    sessionStatus === 'upcoming' ? (
-                      <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-gray-100 text-gray-400 cursor-not-allowed">
-                        <Lock size={11} /> Opens 15m before
-                      </span>
-                    ) : sessionStatus === 'ended' ? (
-                      <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-gray-100 text-gray-400">
-                        Done
-                      </span>
-                    ) : (
-                      <span className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold pointer-events-none ${
-                        sessionStatus === 'live' ? 'bg-green-700 text-white' : 'bg-amber-500 text-white'
-                      }`}>
-                        {sessionStatus === 'live'
-                          ? <><span className="w-2 h-2 rounded-full bg-white animate-pulse" /> Start Class</>
-                          : <><Zap size={11} /> Open Class</>
-                        }
-                      </span>
-                    )
-                  ) : (
-                    <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-600 border border-amber-200">
-                      No link set
-                    </span>
-                  )
-                )}
-              </div>
-            </div>
+              {role === 'student' ? (
+                <ClassJoinButton callLink={s.callLink} date={s.date} timeSlot={s.timeSlot} />
+              ) : !s.callLink ? (
+                <span className="text-[13px] font-semibold text-gray-900">Add a meeting link</span>
+              ) : sessionStatus === 'upcoming' || sessionStatus === 'ended' ? (
+                <ClassStartButton callLink={s.callLink} date={s.date} timeSlot={s.timeSlot} />
+              ) : (
+                <button type="button" onClick={() => handleTutorOpen(s)} className={`${pill} ${size(false)} ${sessionStatus === 'live' ? marigold : ink}`}>
+                  {sessionStatus === 'live' && <LiveDot />} {sessionStatus === 'live' ? 'Start class' : 'Open classroom'}
+                </button>
+              )}
+            </li>
           );
         })}
-      </div>
+      </ul>
 
-      {role === 'tutor' && today.some(s => s.callLink && getClassStatus(s.date, s.timeSlot) !== 'upcoming') && (
-        <div className="px-5 py-2.5 bg-white/50 border-t border-white/60">
-          <p className="text-[11px] text-gray-400 text-center">
-            Tap a session to open your class — student will be notified by email instantly
-          </p>
-        </div>
+      {role === 'tutor' && today.some((s) => s.callLink && getClassStatus(s.date, s.timeSlot) !== 'upcoming') && (
+        <p className="px-5 py-2.5 border-t border-gray-900/10 text-[12.5px] text-gray-600">
+          When you open a class, we email the student the link straight away.
+        </p>
       )}
-    </div>
+    </section>
   );
 }

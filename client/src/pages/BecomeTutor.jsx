@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   GraduationCap, CheckCircle, ChevronRight, ChevronLeft,
   Plus, Trash2, ArrowRight, Banknote, Globe, Shield,
@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../utils/api';
+import OtherOption from '../components/OtherOption';
+import { tutorProgress } from '../utils/tutorProgress';
 import toast from 'react-hot-toast';
 
 const WORLD_COUNTRIES = [
@@ -128,7 +130,7 @@ function RequiredDocSlot({ label, hint, accepts, formKey, form, set }) {
               ? <CheckCircle size={15} className="text-green-600 shrink-0" />
               : <span className="w-3.5 h-3.5 rounded-full border-2 border-red-400 inline-block shrink-0" />}
             {label}
-            <span className="text-[11px] font-semibold text-red-600 bg-red-100 px-1.5 py-0.5 rounded-full">Required</span>
+            <span className="text-[11px] font-semibold text-red-600 bg-red-100 px-1.5 py-0.5 rounded-sm">Required</span>
           </p>
           <p className="text-xs text-gray-400 mt-0.5 ml-5">{hint}</p>
         </div>
@@ -232,15 +234,15 @@ function VerificationStep({ form, set }) {
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-2xl font-extrabold text-gray-900 mb-1">Verification &amp; Media</h2>
-        <p className="text-gray-500 text-sm">Complete all required fields to continue. This helps us verify your identity and builds student trust.</p>
+        <h2 className="text-2xl font-medium text-gray-900 mb-1">Verification &amp; Media</h2>
+        <p className="text-gray-500 text-sm">The documents marked required are needed before you submit. They help us verify your identity and build student trust.</p>
       </div>
 
       {/* ── Profile Photo ─────────────────────────────────────────────── */}
       <div>
         <label className="text-sm font-bold text-gray-700 mb-1 flex items-center gap-2">
           <Camera size={15} className="text-green-600" /> Profile Photo
-          <span className="text-xs font-normal text-green-700 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full ml-1">Appears on your profile</span>
+          <span className="text-xs font-normal text-green-700 bg-green-50 border border-green-200 px-2 py-0.5 rounded-sm ml-1">Appears on your profile</span>
         </label>
         <p className="text-xs text-gray-400 mb-4">A clear, professional headshot. Square photos work best.</p>
 
@@ -263,7 +265,7 @@ function VerificationStep({ form, set }) {
           </div>
           <div className="space-y-2">
             <button type="button" onClick={() => photoRef.current?.click()} disabled={uploadingPhoto}
-              className="flex items-center gap-2 bg-green-700 text-white text-sm font-bold px-4 py-2.5 rounded-xl hover:bg-green-800 transition disabled:opacity-60">
+              className="flex items-center gap-2 bg-green-700 text-white text-sm font-bold px-4 py-2.5 rounded-full hover:bg-green-800 transition disabled:opacity-60">
               <Upload size={14} />
               {uploadingPhoto ? 'Uploading…' : form.profilePhotoUrl ? 'Change Photo' : 'Upload Photo'}
             </button>
@@ -281,7 +283,7 @@ function VerificationStep({ form, set }) {
           <FileBadge size={15} className="text-blue-600" />
           <span className="text-sm font-bold text-gray-700">Identity &amp; Address Documents</span>
         </div>
-        <p className="text-xs text-gray-400 mb-4">Both documents below are <strong className="text-red-600">required</strong> before you can proceed. Accepted: PDF, JPG, PNG.</p>
+        <p className="text-xs text-gray-400 mb-4">Both documents below are <strong className="text-red-600">required</strong> before you submit — you can save and add them later. Accepted: PDF, JPG, PNG.</p>
 
         <div className="space-y-3">
           <RequiredDocSlot
@@ -416,7 +418,7 @@ function VerificationStep({ form, set }) {
               </>
             ) : (
               <>
-                <div className="w-12 h-12 bg-purple-100 rounded-2xl flex items-center justify-center">
+                <div className="w-12 h-12 border border-gray-900/15 rounded-2xl flex items-center justify-center">
                   <Video size={22} className="text-purple-600" />
                 </div>
                 <span className="text-sm font-bold">Click to upload your intro video</span>
@@ -445,7 +447,13 @@ function VerificationStep({ form, set }) {
 export default function BecomeTutor() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [step, setStep] = useState(0);
+  // The step lives in the URL (?step=1..5): the browser Back button moves to the
+  // previous step instead of leaving the form, and links can open a specific step.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const clampStep = (n) => (Number.isFinite(n) ? Math.min(Math.max(n, 0), STEPS.length - 1) : 0);
+  const step = clampStep(Number(searchParams.get('step') || 1) - 1);
+  const setStep = (i, { replace = false } = {}) =>
+    setSearchParams((prev) => { const next = new URLSearchParams(prev); next.set('step', String(i + 1)); return next; }, { replace });
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [platformFeePercent, setPlatformFeePercent] = useState(null);
@@ -506,16 +514,136 @@ export default function BecomeTutor() {
     set('qualifications', next);
   };
 
-  const canNext = () => {
-    if (step === 0) return form.headline.trim().length >= 10 && form.bio.trim().length >= 50;
-    if (step === 1) return form.subjects.length >= 1 && form.levels.length >= 1 && form.teachingMode.length >= 1;
-    if (step === 2) return !!form.idDoc && !!form.addressDoc;
-    if (step === 3) return true;
-    return true;
+  // What each step still needs before the application can be submitted.
+  // Steps can be visited in any order; only final submission requires all of them.
+  const missingFor = (i) => {
+    const m = [];
+    if (i === 0) {
+      if (form.headline.trim().length < 10) m.push('a headline (at least 10 characters)');
+      if (form.bio.trim().length < 50) m.push('a bio (at least 50 characters)');
+    }
+    if (i === 1) {
+      if (!form.subjects.length) m.push('at least one subject');
+      if (!form.levels.length) m.push('at least one level');
+      if (!form.teachingMode.length) m.push('a teaching mode');
+    }
+    if (i === 2) {
+      if (!form.idDoc) m.push('a means of identification');
+      if (!form.addressDoc) m.push('a proof of address');
+    }
+    if (i === 4) {
+      if (!form.termsAccepted) m.push('acceptance of the terms');
+      if (form.termsFullName.trim().length < 3) m.push('your full name as signature');
+    }
+    return m;
+  };
+  const isStepComplete = (i) => missingFor(i).length === 0;
+  const incompleteSteps = STEPS.map((_, i) => i).filter((i) => !isStepComplete(i));
+  const canSubmit = () => incompleteSteps.length === 0;
+
+  // ── Drafts: nothing is lost, whatever the tutor does ─────────────────────────
+  // • every change is backed up in this browser instantly and saved to the account
+  //   ~1.5s later, so leaving, refreshing or pressing Back never wipes their work
+  // • on return we restore whichever copy (account or browser) is newer
+  const [draftState, setDraftState] = useState({ loaded: false, savedAt: null, saving: false, restored: false });
+  const [visited, setVisited] = useState(() => new Set([0]));
+  const hydrated = useRef(false);
+  const lastSaved = useRef('');
+  const saveTimer = useRef(null);
+  const localKey = user ? `tutorDraft:${user._id || user.id || user.email}` : null;
+
+  useEffect(() => {
+    if (!user) return;
+    let local = null;
+    try { local = JSON.parse(localStorage.getItem(localKey) || 'null'); } catch { /* ignore */ }
+    const urlStep = searchParams.get('step');
+
+    api.get('/tutors/draft')
+      .catch(() => ({ data: { draft: null } }))
+      .then(({ data }) => {
+        const server = data?.draft?.data ? data.draft : null;
+        const serverTime = server?.updatedAt ? new Date(server.updatedAt).getTime() : 0;
+        const localTime = local?.savedAt || 0;
+        const chosen = local?.data && localTime > serverTime ? { data: local.data, step: local.step, updatedAt: local.savedAt } : server;
+        if (chosen?.data) {
+          setForm((f) => {
+            const merged = { ...f, ...chosen.data };
+            // If the browser copy is newer, leave lastSaved on the account copy so it syncs up.
+            const accountCopy = server?.data ? { ...f, ...server.data } : null;
+            lastSaved.current = chosen === server ? JSON.stringify(merged) : JSON.stringify(accountCopy || {});
+            return merged;
+          });
+          if (!urlStep) setStep(clampStep(Number(chosen.step) || 0), { replace: true });
+          setVisited(new Set(STEPS.map((_, i) => i)));
+          setDraftState((d) => ({ ...d, savedAt: chosen.updatedAt, restored: true }));
+        } else {
+          setForm((f) => { lastSaved.current = JSON.stringify(f); return f; });
+        }
+      })
+      .finally(() => {
+        hydrated.current = true;
+        setDraftState((d) => ({ ...d, loaded: true }));
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
+  const saveDraft = async ({ silent = false, nextStep = step } = {}) => {
+    if (!user) return false;
+    clearTimeout(saveTimer.current);
+    const snapshot = form;
+    setDraftState((d) => ({ ...d, saving: true }));
+    try {
+      const { data } = await api.put('/tutors/draft', { data: snapshot, step: nextStep });
+      lastSaved.current = JSON.stringify(snapshot);
+      setDraftState((d) => ({ ...d, saving: false, savedAt: data.updatedAt }));
+      if (!silent) toast.success('Progress saved. Come back to “Become a tutor” any time to finish.');
+      return true;
+    } catch (err) {
+      setDraftState((d) => ({ ...d, saving: false }));
+      if (!silent) toast.error(err.response?.data?.message || 'Could not save to your account — your progress is still kept on this device.');
+      return false;
+    }
   };
 
-  const canSubmit = () =>
-    form.termsAccepted && form.termsFullName.trim().length >= 3;
+  // Auto-save: instant browser backup, debounced account save
+  useEffect(() => {
+    if (!hydrated.current || !user) return;
+    const json = JSON.stringify(form);
+    if (json === lastSaved.current) return;
+    try { localStorage.setItem(localKey, JSON.stringify({ data: form, step, savedAt: Date.now() })); } catch { /* quota */ }
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => saveDraft({ silent: true }), 1500);
+    return () => clearTimeout(saveTimer.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form]);
+
+  const unsaved = () => hydrated.current && JSON.stringify(form) !== lastSaved.current;
+
+  const discardDraft = async () => {
+    if (!window.confirm('Discard your saved application and start again?')) return;
+    await api.delete('/tutors/draft').catch(() => {});
+    try { localStorage.removeItem(localKey); } catch { /* ignore */ }
+    window.location.assign('/become-a-tutor');
+  };
+
+  const goToStep = (i) => {
+    if (i === step || i < 0 || i >= STEPS.length) return;
+    setVisited((v) => new Set(v).add(i));
+    setStep(i);
+    if (unsaved()) saveDraft({ silent: true, nextStep: i });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const saveAndContinue = () => goToStep(step + 1);
+
+  const dashboardFor = (role) => ({
+    tutor: '/dashboard/tutor', student: '/dashboard/student', parent: '/dashboard/parent', 'school-owner': '/dashboard/school-owner',
+  }[role] || '/');
+
+  const saveAndExit = async () => {
+    await saveDraft();
+    navigate(dashboardFor(user?.role));
+  };
 
   const handleSubmit = async () => {
     if (!user) { toast.error('Please log in first'); navigate('/login'); return; }
@@ -539,6 +667,8 @@ export default function BecomeTutor() {
         ].filter(Boolean),
       };
       await api.post('/tutors/register', payload);
+      clearTimeout(saveTimer.current);
+      try { localStorage.removeItem(localKey); } catch { /* ignore */ }
       setDone(true);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Submission failed. Please try again.');
@@ -551,10 +681,10 @@ export default function BecomeTutor() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
       <div className="text-center max-w-sm">
         <GraduationCap size={40} className="text-green-600 mx-auto mb-4" />
-        <h2 className="font-bold text-gray-900 text-xl mb-2">Log in to register as a tutor</h2>
+        <h2 className="font-medium text-gray-900 text-xl mb-2">Log in to register as a tutor</h2>
         <p className="text-gray-500 text-sm mb-6">You need a free account to apply as a tutor on Education Naija & Overseas.</p>
         <div className="flex gap-3 justify-center">
-          <Link to="/login" className="bg-green-700 text-white font-bold px-6 py-3 rounded-xl hover:bg-green-800 transition text-sm">Log In</Link>
+          <Link to="/login" className="bg-green-700 text-white font-bold px-6 py-3 rounded-full hover:bg-green-800 transition text-sm">Log In</Link>
           <Link to="/register" className="border border-gray-200 text-gray-700 font-semibold px-6 py-3 rounded-xl hover:bg-gray-50 transition text-sm">Create Account</Link>
         </div>
       </div>
@@ -567,14 +697,14 @@ export default function BecomeTutor() {
         <div className="w-16 h-16 bg-green-100 rounded-2xl flex items-center justify-center mx-auto mb-5">
           <CheckCircle size={32} className="text-green-600" />
         </div>
-        <h2 className="font-extrabold text-gray-900 text-2xl mb-3">Application Submitted!</h2>
+        <h2 className="font-medium text-gray-900 text-2xl mb-3">Application Submitted!</h2>
         <p className="text-gray-500 leading-relaxed mb-6">
           Thank you for applying! Our team will review your profile within <strong>24–48 hours</strong>.
           Once approved, your profile will go live and students can start booking sessions with you.
         </p>
         <p className="text-sm text-gray-400 mb-6">We'll send a confirmation to <strong>{user.email}</strong></p>
         <div className="flex gap-3 justify-center">
-          <Link to="/find-tutoring" className="bg-green-700 text-white font-bold px-6 py-3 rounded-xl hover:bg-green-800 transition text-sm">
+          <Link to="/find-tutoring" className="bg-green-700 text-white font-bold px-6 py-3 rounded-full hover:bg-green-800 transition text-sm">
             Browse Tutors
           </Link>
           <Link to="/" className="border border-gray-200 text-gray-700 font-semibold px-6 py-3 rounded-xl hover:bg-gray-50 transition text-sm">
@@ -589,46 +719,99 @@ export default function BecomeTutor() {
     <div className="min-h-screen bg-gray-50">
 
       {/* Header */}
-      <div className="bg-white border-b border-gray-100 px-4 sticky top-0 z-10">
-        <div className="max-w-3xl mx-auto py-4 flex items-center justify-between">
-          <Link to="/find-tutoring" className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-green-700 transition font-medium">
-            <ChevronLeft size={16} /> Back
-          </Link>
-          <span className="font-bold text-gray-900">Become a Tutor</span>
-          <span className="text-sm text-gray-400">Step {step + 1} of {STEPS.length}</span>
+      <div className="bg-white border-b border-gray-900/10 px-4 sticky top-0 z-10">
+        <div className="max-w-3xl mx-auto py-3 flex items-center justify-between gap-4">
+          <button type="button" onClick={saveAndExit} className="flex items-center gap-1.5 min-h-11 text-sm text-gray-700 hover:text-gray-900 transition font-medium">
+            <ChevronLeft size={16} /> Save &amp; exit
+          </button>
+          <span className="font-display text-[17px] text-gray-900">Become a tutor</span>
+          <span className="text-[13px] text-gray-600 tabular-nums" aria-live="polite">
+            {draftState.saving ? 'Saving…' : draftState.savedAt ? `Saved ${new Date(draftState.savedAt).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}` : `Step ${step + 1} of ${STEPS.length}`}
+          </span>
         </div>
       </div>
 
       <div className="max-w-3xl mx-auto px-4 py-10">
 
-        {/* Step indicators */}
-        <div className="flex items-center justify-center gap-2 mb-10">
-          {STEPS.map((label, i) => (
-            <div key={i} className="flex items-center gap-2">
-              <div className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all ${
-                i === step
-                  ? 'bg-green-700 text-white shadow-md'
-                  : i < step
-                  ? 'bg-green-100 text-green-700'
-                  : 'bg-gray-100 text-gray-400'
-              }`}>
-                {i < step ? <CheckCircle size={14} /> : <span className="w-4 h-4 rounded-full border-2 border-current flex items-center justify-center text-[10px] font-black">{i + 1}</span>}
-                <span className="hidden sm:inline">{label}</span>
+        {/* Completion — same number the tutor sees on their dashboard */}
+        {(() => {
+          const { percent } = tutorProgress(form);
+          return (
+            <div className="mb-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-[15px] text-gray-900">
+                  <span className="font-semibold">{user.name}</span> — your profile is{' '}
+                  <strong className="font-semibold tabular-nums">{percent}% complete</strong>
+                </p>
+                <p className="text-[13px] text-gray-600">Saved automatically as you type</p>
               </div>
-              {i < STEPS.length - 1 && <div className={`h-px w-6 ${i < step ? 'bg-green-400' : 'bg-gray-200'}`} />}
+              <div className="mt-2 h-2 w-full bg-gray-200" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Profile completion">
+                <div className="h-full bg-green-700 transition-[width] duration-300" style={{ width: `${percent}%` }} />
+              </div>
             </div>
-          ))}
-        </div>
+          );
+        })()}
+
+        {draftState.restored && (
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border-l-4 border-yellow-400 bg-white px-5 py-4">
+            <p className="text-[15px] text-gray-800">
+              Welcome back — we restored the application you saved
+              {draftState.savedAt && <> on {new Date(draftState.savedAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'long' })}</>}.
+            </p>
+            <button type="button" onClick={discardDraft} className="text-[14px] font-medium text-gray-700 underline underline-offset-4 hover:text-gray-900">
+              Start over
+            </button>
+          </div>
+        )}
+
+        {/* Step navigation — every step is clickable, in any order */}
+        <nav aria-label="Application steps" className="mb-10 -mx-4 px-4 overflow-x-auto">
+          <ol className="flex min-w-max sm:min-w-0 sm:grid sm:grid-cols-5 gap-2">
+            {STEPS.map((label, i) => {
+              const current = i === step;
+              const complete = isStepComplete(i);
+              const needsWork = !complete && visited.has(i) && !current;
+              return (
+                <li key={label} className="sm:min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => goToStep(i)}
+                    aria-current={current ? 'step' : undefined}
+                    className={`w-full h-full flex items-center gap-2.5 min-h-12 px-3.5 py-2 text-left border-t-2 transition-colors ${
+                      current
+                        ? 'border-gray-900 bg-white text-gray-900'
+                        : complete
+                        ? 'border-green-600 text-gray-800 hover:bg-white'
+                        : 'border-gray-300 text-gray-600 hover:bg-white hover:text-gray-900'
+                    }`}
+                  >
+                    <span className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[12px] font-semibold ${
+                      complete ? 'bg-green-700 text-white' : current ? 'bg-gray-900 text-white' : 'border border-current'
+                    }`}>
+                      {complete ? <CheckCircle size={14} aria-hidden="true" /> : i + 1}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[13.5px] font-semibold leading-tight">{label}</span>
+                      <span className={`block text-[12px] leading-tight mt-0.5 ${needsWork ? 'text-orange-700' : 'text-gray-500'}`}>
+                        {complete ? 'Complete' : needsWork ? 'Needs info' : i === 3 ? 'Optional' : 'To do'}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
 
         <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="bg-linear-to-r from-green-700 to-green-600 h-1.5" />
+          <div className="bg-green-700 h-1.5" />
           <div className="p-8">
 
             {/* ── STEP 0: About You ──────────────────────────────────── */}
             {step === 0 && (
               <div className="space-y-6">
                 <div>
-                  <h2 className="text-2xl font-extrabold text-gray-900 mb-1">About You</h2>
+                  <h2 className="text-2xl font-medium text-gray-900 mb-1">About You</h2>
                   <p className="text-gray-500 text-sm">Tell students who you are and why you're a great tutor.</p>
                 </div>
 
@@ -744,18 +927,26 @@ export default function BecomeTutor() {
             {step === 1 && (
               <div className="space-y-6">
                 <div>
-                  <h2 className="text-2xl font-extrabold text-gray-900 mb-1">What You Teach</h2>
+                  <h2 className="text-2xl font-medium text-gray-900 mb-1">What You Teach</h2>
                   <p className="text-gray-500 text-sm">Select the subjects, levels, and how you teach.</p>
                 </div>
 
                 {/* Subjects */}
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-1">Subjects <span className="text-red-500">*</span></label>
-                  <p className="text-xs text-gray-400 mb-3">Select all subjects you teach ({form.subjects.length} selected)</p>
+                  <p className="text-xs text-gray-400 mb-3">Select all subjects you teach ({form.subjects.length} selected). Not listed? Use “Other”.</p>
                   <div className="flex flex-wrap gap-2 max-h-56 overflow-y-auto p-1">
                     {ALL_SUBJECTS.map((s) => (
                       <ToggleChip key={s} label={s} active={form.subjects.includes(s)} onClick={() => toggleArr('subjects', s)} />
                     ))}
+                    <OtherOption
+                      noun="subject"
+                      presets={ALL_SUBJECTS.map((s) => ({ value: s, label: s }))}
+                      selected={form.subjects}
+                      onAdd={(v) => set('subjects', [...form.subjects, v])}
+                      onRemove={(v) => set('subjects', form.subjects.filter((x) => x !== v))}
+                      placeholder="e.g. Robotics, Sign Language, Portuguese"
+                    />
                   </div>
                 </div>
 
@@ -769,6 +960,14 @@ export default function BecomeTutor() {
                     {ALL_LEVELS.map(({ value, label }) => (
                       <ToggleChip key={value} label={label} active={form.levels.includes(value)} onClick={() => toggleArr('levels', value)} />
                     ))}
+                    <OtherOption
+                      noun="level"
+                      presets={ALL_LEVELS}
+                      selected={form.levels}
+                      onAdd={(v) => set('levels', [...form.levels, v])}
+                      onRemove={(v) => set('levels', form.levels.filter((x) => x !== v))}
+                      placeholder="e.g. Nursery, Special needs learners, Common Entrance"
+                    />
                   </div>
                 </div>
 
@@ -779,8 +978,8 @@ export default function BecomeTutor() {
                   <label className="block text-sm font-bold text-gray-700 mb-3">Teaching Mode <span className="text-red-500">*</span></label>
                   <div className="grid sm:grid-cols-2 gap-3">
                     {[
-                      { value: 'online', label: '💻 Online', desc: 'Via Zoom, Google Meet, WhatsApp Video, etc.' },
-                      { value: 'in-person', label: '📍 In-Person', desc: 'Visit student at home or agreed location' },
+                      { value: 'online', label: 'Online', desc: 'Via Zoom, Google Meet, WhatsApp Video, etc.' },
+                      { value: 'in-person', label: 'In person', desc: 'Visit student at home or agreed location' },
                     ].map(({ value, label, desc }) => (
                       <button
                         type="button"
@@ -872,6 +1071,14 @@ export default function BecomeTutor() {
                     {SPECIALIZATION_OPTIONS.map((s) => (
                       <ToggleChip key={s} label={s} active={form.specializations.includes(s)} onClick={() => toggleArr('specializations', s)} />
                     ))}
+                    <OtherOption
+                      noun="specialization"
+                      presets={SPECIALIZATION_OPTIONS.map((s) => ({ value: s, label: s }))}
+                      selected={form.specializations}
+                      onAdd={(v) => set('specializations', [...form.specializations, v])}
+                      onRemove={(v) => set('specializations', form.specializations.filter((x) => x !== v))}
+                      placeholder="e.g. Dyslexia support, Olympiad training"
+                    />
                   </div>
                 </div>
               </div>
@@ -886,7 +1093,7 @@ export default function BecomeTutor() {
             {step === 3 && (
               <div className="space-y-6">
                 <div>
-                  <h2 className="text-2xl font-extrabold text-gray-900 mb-1">Rates & Setup</h2>
+                  <h2 className="text-2xl font-medium text-gray-900 mb-1">Rates & Setup</h2>
                   <p className="text-gray-500 text-sm">Set your pricing. You can always update this later from your dashboard.</p>
                 </div>
 
@@ -902,7 +1109,7 @@ export default function BecomeTutor() {
 
                 {/* Pricing tip */}
                 <div className="bg-blue-50 rounded-xl p-4 border border-blue-100 text-sm text-blue-700">
-                  <strong>💡 Pricing tip:</strong> Set a competitive rate for your country and subject. Offering a discounted first session gets you 3× more bookings.
+                  <strong>Pricing tip:</strong> Set a competitive rate for your country and subject. Offering a discounted first session gets you 3× more bookings.
                 </div>
 
                 {/* Rates */}
@@ -1014,14 +1221,14 @@ export default function BecomeTutor() {
                   </div>
                   <div className="flex flex-wrap gap-2 mb-3">
                     {form.subjects.slice(0, 4).map((s) => (
-                      <span key={s} className="text-xs bg-gray-800 text-gray-300 px-2 py-1 rounded-full">{s}</span>
+                      <span key={s} className="text-xs bg-gray-800 text-gray-300 px-2 py-1 rounded-sm">{s}</span>
                     ))}
                     {form.subjects.length > 4 && <span className="text-xs text-gray-500">+{form.subjects.length - 4} more</span>}
                   </div>
                   <div className="flex items-center justify-between">
                     <div className="flex gap-2">
-                      {form.teachingMode.includes('online') && <span className="text-xs bg-blue-900 text-blue-300 px-2 py-1 rounded-full">💻 Online</span>}
-                      {form.teachingMode.includes('in-person') && <span className="text-xs bg-purple-900 text-purple-300 px-2 py-1 rounded-full">📍 In-Person</span>}
+                      {form.teachingMode.includes('online') && <span className="text-xs bg-blue-900 text-blue-300 px-2 py-1 rounded-sm">Online</span>}
+                      {form.teachingMode.includes('in-person') && <span className="text-xs bg-purple-900 text-purple-300 px-2 py-1 rounded-sm">In person</span>}
                     </div>
                     <p className="font-extrabold text-white">
                       {form.hourlyRateNaira ? `${CURRENCIES.find(c => c.value === form.currency)?.symbol || '₦'}${Number(form.hourlyRateNaira).toLocaleString()}/hr` : 'Rate TBD'}
@@ -1039,7 +1246,7 @@ export default function BecomeTutor() {
           {step === 4 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-extrabold text-gray-900 mb-1">Terms &amp; Conditions</h2>
+                <h2 className="text-2xl font-medium text-gray-900 mb-1">Terms &amp; Conditions</h2>
                 <p className="text-gray-500 text-sm">Please read the full agreement carefully before submitting your application.</p>
               </div>
 
@@ -1310,32 +1517,65 @@ export default function BecomeTutor() {
 
           </div>
 
-          {/* Footer nav */}
-          <div className="px-8 py-5 bg-gray-50 border-t border-gray-100 flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => setStep((s) => s - 1)}
-              disabled={step === 0}
-              className="flex items-center gap-2 px-5 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold text-gray-600 hover:bg-white hover:border-gray-300 disabled:opacity-30 disabled:cursor-not-allowed transition">
-              <ChevronLeft size={16} /> Back
-            </button>
+          {/* Footer nav — move freely, save any time, submit when everything is in */}
+          <div className="px-6 sm:px-8 py-5 bg-gray-50 border-t border-gray-200">
+            {step === STEPS.length - 1 && incompleteSteps.length > 0 && (
+              <div className="mb-5 border-l-4 border-orange-400 bg-white px-4 py-3">
+                <p className="text-[14px] font-semibold text-gray-900">Before you can submit, please add:</p>
+                <ul className="mt-2 space-y-1">
+                  {incompleteSteps.map((i) => (
+                    <li key={i} className="text-[14px] text-gray-700">
+                      <button type="button" onClick={() => goToStep(i)} className="font-medium text-gray-900 underline underline-offset-4">
+                        {STEPS[i]}
+                      </button>
+                      {' — '}{missingFor(i).join(', ')}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
-            {step < STEPS.length - 1 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
-                onClick={() => canNext() && setStep((s) => s + 1)}
-                disabled={!canNext()}
-                className="flex items-center gap-2 bg-green-700 text-white font-bold px-6 py-2.5 rounded-xl hover:bg-green-800 transition text-sm shadow-sm disabled:opacity-40 disabled:cursor-not-allowed">
-                Continue <ChevronRight size={16} />
+                onClick={() => goToStep(step - 1)}
+                disabled={step === 0}
+                className="flex items-center gap-2 h-11 px-5 border border-gray-300 rounded-full text-sm font-semibold text-gray-700 hover:bg-white hover:border-gray-900 disabled:opacity-30 disabled:cursor-not-allowed transition">
+                <ChevronLeft size={16} /> Back
               </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleSubmit}
-                disabled={submitting || !canSubmit()}
-                className="flex items-center gap-2 bg-green-700 text-white font-bold px-8 py-2.5 rounded-xl hover:bg-green-800 transition text-sm shadow-sm disabled:opacity-40 disabled:cursor-not-allowed">
-                {submitting ? 'Submitting…' : 'Submit Application'} <ArrowRight size={16} />
-              </button>
+
+              <div className="flex flex-wrap items-center gap-3 ml-auto">
+                <button
+                  type="button"
+                  onClick={saveAndExit}
+                  disabled={draftState.saving}
+                  className="h-11 px-5 rounded-full border border-gray-900 text-sm font-semibold text-gray-900 hover:bg-white disabled:opacity-50 transition">
+                  {draftState.saving ? 'Saving…' : 'Save & exit'}
+                </button>
+
+                {step < STEPS.length - 1 ? (
+                  <button
+                    type="button"
+                    onClick={saveAndContinue}
+                    className="flex items-center gap-2 h-11 px-6 rounded-full bg-green-700 text-white text-sm font-bold hover:bg-green-800 transition">
+                    Save and continue <ChevronRight size={16} />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleSubmit}
+                    disabled={submitting || !canSubmit()}
+                    className="flex items-center gap-2 h-11 px-7 rounded-full bg-green-700 text-white text-sm font-bold hover:bg-green-800 transition disabled:opacity-40 disabled:cursor-not-allowed">
+                    {submitting ? 'Submitting…' : 'Submit application'} <ArrowRight size={16} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {step < STEPS.length - 1 && !isStepComplete(step) && (
+              <p className="mt-3 text-[13px] text-gray-600">
+                This step isn’t finished yet — you can still move on and come back to it. Still needed: {missingFor(step).join(', ')}.
+              </p>
             )}
           </div>
         </div>
@@ -1348,7 +1588,7 @@ export default function BecomeTutor() {
             { icon: Shield, label: 'Verified & Trusted', desc: 'Our badge builds student confidence in you' },
           ].map(({ icon: Icon, label, desc }) => (
             <div key={label} className="flex items-start gap-3 bg-white rounded-2xl p-4 border border-gray-100">
-              <div className="w-9 h-9 bg-green-50 rounded-xl flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 border border-gray-900/15 rounded-xl flex items-center justify-center shrink-0">
                 <Icon size={16} className="text-green-700" />
               </div>
               <div>

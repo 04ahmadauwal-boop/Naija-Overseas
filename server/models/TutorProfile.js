@@ -34,6 +34,21 @@ const tutorProfileSchema = new mongoose.Schema(
     totalSessions: { type: Number, default: 0 },
     isVerified: { type: Boolean, default: false },
     isActive: { type: Boolean, default: false },
+    // Application review — isActive stays the switch for public visibility.
+    // Older profiles have no reviewStatus: treat them as approved if active, otherwise submitted.
+    reviewStatus: {
+      type: String,
+      enum: ['submitted', 'changes_requested', 'approved', 'rejected', 'suspended'],
+    },
+    reviewNote: { type: String, maxlength: 2000 },  // shown to the tutor
+    reviewedAt: { type: Date },
+    reviewHistory: [{
+      status: { type: String },
+      note:   { type: String },
+      by:     { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      byRole: { type: String },   // 'admin' | 'tutor'
+      at:     { type: Date, default: Date.now },
+    }],
     responseTime: { type: String, default: 'Within 24 hours' },
     availability: [{ type: String }],
     teachingStyle: [{ type: String }],

@@ -1,36 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
-import { Search, X, Play, Filter, Clock } from 'lucide-react';
+import { Search, X, Play, Filter } from 'lucide-react';
 import api from '../utils/api';
 import Pagination from '../components/Pagination';
+import VideoTile from '../components/VideoTile';
 import toast from 'react-hot-toast';
 
 const CATEGORIES = ['All', 'Parent Review', 'Principal Interview', 'School Review', 'Study Abroad', 'General'];
-
-function getYoutubeThumbnail(url) {
-  try {
-    let id = null;
-    if (url.includes('youtu.be/')) id = url.split('youtu.be/')[1]?.split('?')[0];
-    else if (url.includes('youtube.com/embed/')) id = url.split('youtube.com/embed/')[1]?.split('?')[0];
-    else if (url.includes('youtube.com/watch')) id = new URL(url).searchParams.get('v');
-    if (id) return `https://img.youtube.com/vi/${id}/hqdefault.jpg`;
-  } catch { /* invalid URL */ }
-  return null;
-}
-
-function getEmbedUrl(url) {
-  try {
-    if (url.includes('youtube.com/embed/')) return url;
-    if (url.includes('youtu.be/')) {
-      const id = url.split('youtu.be/')[1]?.split('?')[0];
-      return `https://www.youtube.com/embed/${id}?autoplay=1`;
-    }
-    if (url.includes('youtube.com/watch')) {
-      const id = new URL(url).searchParams.get('v');
-      return `https://www.youtube.com/embed/${id}?autoplay=1`;
-    }
-    return url;
-  } catch { return url; }
-}
 
 const BADGE_COLOR = {
   'Parent Review':       'bg-green-600 text-white',
@@ -48,20 +23,12 @@ function VideoModal({ video, onClose }) {
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={onClose}>
       <div className="w-full max-w-3xl bg-gray-950 rounded-2xl overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
-          <iframe
-            src={getEmbedUrl(video.videoUrl)}
-            title={video.title}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-            className="absolute inset-0 w-full h-full"
-          />
-        </div>
+        <VideoTile url={video.videoUrl} thumbnail={video.thumbnail} title={video.title} playing />
         <div className="p-4 flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${BADGE_COLOR[video.category] || 'bg-gray-600 text-white'}`}>
+            <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm ${BADGE_COLOR[video.category] || 'bg-gray-600 text-white'}`}>
               {video.category}
             </span>
             <h3 className="font-bold text-white text-sm sm:text-base mt-2 leading-snug">{video.title}</h3>
@@ -78,44 +45,20 @@ function VideoModal({ video, onClose }) {
 }
 
 function VideoCard({ video, onClick }) {
-  const thumb = video.thumbnail || getYoutubeThumbnail(video.videoUrl);
   return (
-    <div
-      onClick={() => onClick(video)}
-      className="group bg-white rounded-2xl border border-gray-100 hover:border-green-200 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 overflow-hidden cursor-pointer"
-    >
-      {/* Thumbnail */}
-      <div className="relative w-full bg-gray-900 overflow-hidden" style={{ paddingBottom: '56.25%' }}>
-        {thumb ? (
-          <img src={thumb} alt={video.title} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-        ) : (
-          <div className="absolute inset-0 flex items-center justify-center bg-gray-800">
-            <Play size={32} className="text-gray-600" />
-          </div>
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
-        {/* Play button */}
-        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-          <div className="w-12 h-12 rounded-full bg-green-600/90 flex items-center justify-center shadow-xl">
-            <Play size={20} fill="white" className="text-white ml-0.5" />
-          </div>
-        </div>
-        {/* Duration */}
-        {video.duration && (
-          <div className="absolute bottom-2 right-2 flex items-center gap-1 bg-black/75 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
-            <Clock size={9} /> {video.duration}
-          </div>
-        )}
-        {/* Category badge */}
-        <div className="absolute top-2 left-2">
-          <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${BADGE_COLOR[video.category] || 'bg-gray-600 text-white'}`}>
-            {video.category}
-          </span>
-        </div>
-      </div>
+    <div className="group bg-white rounded-2xl border border-gray-100 hover:border-gray-900 transition-colors duration-200 overflow-hidden">
+      {/* Thumbnail — hover for a muted preview, click to play with sound */}
+      <VideoTile
+        url={video.videoUrl}
+        thumbnail={video.thumbnail}
+        title={video.title}
+        duration={video.duration}
+        onPlay={() => onClick(video)}
+        playSize="sm"
+      />
 
       {/* Info */}
-      <div className="p-4">
+      <div className="p-4 cursor-pointer" onClick={() => onClick(video)}>
         <h3 className="font-bold text-gray-900 text-sm leading-snug line-clamp-2 group-hover:text-green-700 transition mb-1.5">
           {video.title}
         </h3>
@@ -124,7 +67,7 @@ function VideoCard({ video, onClick }) {
         )}
         <div className="mt-3 flex items-center justify-between">
           <span className="text-xs text-gray-300">{new Date(video.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-          <span className="flex items-center gap-1 text-xs font-semibold text-green-700 bg-green-50 px-2.5 py-1 rounded-full group-hover:bg-green-100 transition">
+          <span className="flex items-center gap-1 text-xs font-semibold text-green-700 bg-green-50 px-2.5 py-1 rounded-sm group-hover:bg-green-100 transition">
             <Play size={10} fill="currentColor" /> Watch Now
           </span>
         </div>
@@ -181,8 +124,8 @@ export default function Videos() {
       <div className="border-b border-gray-100 bg-white sticky top-0 z-30 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
           <div>
-            <h1 className="font-extrabold text-gray-900 text-lg sm:text-xl">
-              Education Naija &amp; Overseas <span className="text-green-600">Videos</span>
+            <h1 className="font-medium text-gray-900 text-lg sm:text-xl">
+              Education Naija &amp; Overseas <span className="italic font-normal">Videos</span>
             </h1>
           </div>
 
@@ -222,7 +165,7 @@ export default function Videos() {
             <button
               key={cat}
               onClick={() => handleCategory(cat)}
-              className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold border transition ${
+              className={`shrink-0 px-4 py-1.5 rounded-sm text-xs font-semibold border transition ${
                 activeCategory === cat
                   ? 'bg-green-600 border-green-600 text-white shadow-sm'
                   : 'border-gray-200 text-gray-600 bg-white hover:border-green-400 hover:text-green-700'

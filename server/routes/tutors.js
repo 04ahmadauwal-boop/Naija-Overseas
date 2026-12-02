@@ -11,6 +11,7 @@ const { protect, optionalAuth } = require('../middleware/auth');
 const isAdmin = require('../middleware/isAdmin');
 const sendEmail = require('../utils/sendEmail');
 const sendWhatsApp = require('../utils/sendWhatsApp');
+const { notify, notifyAdmins, emailHtml, esc } = require('../utils/notify');
 
 const uploadMedia = multer({
   storage: multer.memoryStorage(),
@@ -214,6 +215,65 @@ router.get('/match', protect, async (req, res) => {
 });
 
 // GET /api/tutors/:id — public tutor detail
+// GET /api/tutors/my-profile — current tutor's own profile
+router.get('/my-profile', protect, async (req, res) => {
+  try {
+    const profile = await TutorProfile.findOne({ user: req.user._id });
+    res.json({ profile });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// ─── Tutor application drafts (save and finish later) ───────────────────────
+// Must stay above GET /:id so "/draft" is not treated as a profile id.
+const DRAFT_MAX_BYTES = 60 * 1024;
+
+// GET /api/tutors/draft — the signed-in user's unfinished application, if any
+router.get('/draft', protect, async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select('+tutorDraft');
+    res.json({ draft: user?.tutorDraft?.data ? user.tutorDraft : null });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// PUT /api/tutors/draft — save progress at any step
+router.put('/draft', protect, async (req, res) => {
+  try {
+    const { data, step } = req.body || {};
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      return res.status(400).json({ message: 'Nothing to save' });
+    }
+    if (Buffer.byteLength(JSON.stringify(data)) > DRAFT_MAX_BYTES) {
+      return res.status(413).json({ message: 'Draft is too large to save' });
+    }
+    if (await TutorProfile.exists({ user: req.user._id })) {
+      return res.status(400).json({ message: 'You already have a tutor profile' });
+    }
+    const tutorDraft = {
+      data,
+      step: Math.min(Math.max(Number(step) || 0, 0), 4),
+      updatedAt: new Date(),
+    };
+    await User.findByIdAndUpdate(req.user._id, { tutorDraft });
+    res.json({ message: 'Progress saved', updatedAt: tutorDraft.updatedAt });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// DELETE /api/tutors/draft — discard and start again
+router.delete('/draft', protect, async (req, res) => {
+  try {
+    await User.findByIdAndUpdate(req.user._id, { $unset: { tutorDraft: 1 } });
+    res.json({ message: 'Draft discarded' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 router.get('/:id', async (req, res) => {
   try {
     const tutor = await TutorProfile.findById(req.params.id).populate('user', 'name email createdAt');
@@ -300,7 +360,19 @@ router.post('/register', protect, async (req, res) => {
       introVideo:          introVideo || undefined,
       introVideoPublicId:  introVideoPublicId || undefined,
       verificationDocs:    verificationDocs || [],
+      reviewStatus:        'submitted',
+      reviewHistory:       [{ status: 'submitted', by: req.user._id, byRole: 'tutor' }],
     });
+
+    notifyAdmins({
+      type: 'tutor.submitted',
+      title: `New tutor application: ${req.user.name}`,
+      body: [(subjects || []).slice(0, 3).join(', '), city || state].filter(Boolean).join(' · ') || 'Ready for review',
+      link: '/admin/tutors',
+    });
+
+    // The application is complete — the saved draft is no longer needed
+    await User.findByIdAndUpdate(req.user._id, { $unset: { tutorDraft: 1 } }).catch(() => {});
 
     // Keep User.profilePhoto in sync if photo was uploaded
     if (profilePhoto) {
@@ -426,11 +498,127 @@ router.post('/:id/review', protect, async (req, res) => {
 });
 
 // PATCH /api/tutors/:id/activate — admin activates/deactivates a tutor
+// ─── Application review (admin ⇄ tutor) ──────────────────────────────────────
+
+const DECISIONS = {
+  approve:         { status: 'approved',          isActive: true,  tone: 'success',  needsNote: false },
+  request_changes: { status: 'changes_requested', isActive: false, tone: 'warning',  needsNote: true  },
+  reject:          { status: 'rejected',          isActive: false, tone: 'critical', needsNote: true  },
+  suspend:         { status: 'suspended',         isActive: false, tone: 'critical', needsNote: true  },
+};
+
+const DECISION_COPY = {
+  approved: {
+    title: 'Your tutor profile is live',
+    heading: 'You’re approved. Your profile is live.',
+    lines: ['Students can now find your profile and book sessions with you.', 'Keep your availability up to date so the right students can book you.'],
+    cta: { label: 'Open my dashboard', path: '/dashboard/tutor' },
+  },
+  changes_requested: {
+    title: 'Changes requested on your tutor application',
+    heading: 'A few changes before we can approve you',
+    lines: ['Our team reviewed your application and needs a few updates first. Make the changes, then press “Resubmit for review” on your dashboard.'],
+    cta: { label: 'Update my application', path: '/dashboard/tutor?tab=profile' },
+  },
+  rejected: {
+    title: 'Update on your tutor application',
+    heading: 'We can’t approve your application right now',
+    lines: ['Thank you for applying. After review, we are not able to approve your tutor profile at this time.', 'If you think this is a mistake, reply to this email or contact us.'],
+    cta: { label: 'Contact us', path: '/contact' },
+  },
+  suspended: {
+    title: 'Your tutor profile has been paused',
+    heading: 'Your profile is paused',
+    lines: ['Your profile is hidden from students while our team looks into something. Existing bookings are not cancelled automatically.', 'Please read the note below and contact us if you have questions.'],
+    cta: { label: 'Contact us', path: '/contact' },
+  },
+};
+
+async function applyDecision(tutor, decisionKey, note, admin) {
+  const d = DECISIONS[decisionKey];
+  tutor.reviewStatus = d.status;
+  tutor.reviewNote = note || undefined;
+  tutor.reviewedAt = new Date();
+  tutor.isActive = d.isActive;
+  if (d.status === 'approved') tutor.isVerified = true;
+  tutor.reviewHistory.push({ status: d.status, note, by: admin?._id, byRole: 'admin' });
+  await tutor.save();
+
+  const copy = DECISION_COPY[d.status];
+  const name = tutor.user?.name || tutor.displayName;
+  await notify(tutor.user?._id || tutor.user, {
+    type: 'tutor.review',
+    title: copy.title,
+    body: note || copy.lines[0],
+    link: copy.cta.path,
+    tone: d.tone,
+    email: {
+      subject: `${copy.title} — Education Naija & Overseas`,
+      html: emailHtml({ name, heading: copy.heading, paragraphs: copy.lines.map(esc), note, cta: copy.cta }),
+    },
+  });
+  if (d.status === 'approved') {
+    const tutorUser = await User.findById(tutor.user?._id || tutor.user).select('phone').lean().catch(() => null);
+    sendWhatsApp({ to: tutorUser?.phone, message: `Hi ${name},\n\nYour tutor profile on Education Naija & Overseas is now live. Students can find and book sessions with you.\n\n— Education Naija & Overseas Team` }).catch(() => {});
+  }
+}
+
+// PATCH /api/tutors/:id/decision — admin decides on a tutor application
+// body: { decision: 'approve'|'request_changes'|'reject'|'suspend', note?: string }
+router.patch('/:id/decision', protect, isAdmin, async (req, res) => {
+  try {
+    const { decision } = req.body;
+    const note = typeof req.body.note === 'string' ? req.body.note.trim().slice(0, 2000) : '';
+    if (!DECISIONS[decision]) return res.status(400).json({ message: 'Unknown decision' });
+    if (DECISIONS[decision].needsNote && note.length < 10) {
+      return res.status(400).json({ message: 'Please tell the tutor why (at least 10 characters).' });
+    }
+    const tutor = await TutorProfile.findById(req.params.id).populate('user', 'name email');
+    if (!tutor) return res.status(404).json({ message: 'Tutor not found' });
+    await applyDecision(tutor, decision, note, req.user);
+    res.json({ tutor });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// POST /api/tutors/me/resubmit — tutor sends the application back after changes were requested
+router.post('/me/resubmit', protect, async (req, res) => {
+  try {
+    const tutor = await TutorProfile.findOne({ user: req.user._id });
+    if (!tutor) return res.status(404).json({ message: 'No tutor profile found' });
+    if (tutor.reviewStatus !== 'changes_requested') {
+      return res.status(400).json({ message: 'Your application is not waiting for changes.' });
+    }
+    const message = typeof req.body.message === 'string' ? req.body.message.trim().slice(0, 1000) : '';
+    tutor.reviewStatus = 'submitted';
+    tutor.reviewHistory.push({ status: 'submitted', note: message || 'Resubmitted after changes', by: req.user._id, byRole: 'tutor' });
+    await tutor.save();
+    await notifyAdmins({
+      type: 'tutor.resubmitted',
+      title: `${tutor.displayName || req.user.name} resubmitted their tutor application`,
+      body: message || 'Changes made — ready for another review.',
+      link: '/admin/tutors',
+      tone: 'info',
+    });
+    res.json({ tutor });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// Legacy on/off switch — kept for older admin screens; keeps reviewStatus in step.
 router.patch('/:id/activate', protect, isAdmin, async (req, res) => {
   try {
     const tutor = await TutorProfile.findByIdAndUpdate(
       req.params.id,
-      { isActive: req.body.isActive !== false, isVerified: req.body.isVerified || false },
+      {
+        isActive: req.body.isActive !== false,
+        isVerified: req.body.isVerified || false,
+        reviewStatus: req.body.isActive !== false ? 'approved' : 'suspended',
+        reviewedAt: new Date(),
+        $push: { reviewHistory: { status: req.body.isActive !== false ? 'approved' : 'suspended', by: req.user._id, byRole: 'admin' } },
+      },
       { new: true }
     ).populate('user', 'name email');
     if (!tutor) return res.status(404).json({ message: 'Tutor not found' });
@@ -452,15 +640,6 @@ router.patch('/:id/activate', protect, isAdmin, async (req, res) => {
   }
 });
 
-// GET /api/tutors/my-profile — current tutor's own profile
-router.get('/my-profile', protect, async (req, res) => {
-  try {
-    const profile = await TutorProfile.findOne({ user: req.user._id });
-    res.json({ profile });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
 
 // ─── Bank Details ─────────────────────────────────────────────────────────────
 

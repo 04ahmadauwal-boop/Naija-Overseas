@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import AuthLayout, { AuthHeading, authField, authLabel, authPrimary, authLink } from '../../components/AuthLayout';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -14,7 +16,6 @@ export default function ForgotPassword() {
     try {
       await api.post('/auth/forgot-password', { email });
       setSent(true);
-      toast.success('Reset link sent! Check your inbox.');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to send reset link');
     } finally {
@@ -23,39 +24,42 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-      <div className="bg-white rounded-2xl shadow-md p-8 w-full max-w-md">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">Reset Password</h1>
-        <p className="text-gray-500 text-sm mb-6">Enter your email and we&apos;ll send you a reset link.</p>
-
-        {sent ? (
-          <div className="text-center">
-            <div className="text-green-600 font-medium mb-4">Check your email for the reset link!</div>
-            <Link to="/login" className="text-green-700 underline text-sm">Back to login</Link>
+    <AuthLayout
+      heading={<>Locked out? <span className="italic">It happens.</span></>}
+      intro="We’ll email you a secure link to choose a new password. Your applications, bookings and saved schools stay as they are."
+      points={[]}
+      topLink={<Link to="/login" className={`text-[14px] ${authLink}`}>Back to sign in</Link>}
+    >
+      {sent ? (
+        <>
+          <AuthHeading eyebrow="Check your inbox" title="Link sent.">
+            If an account exists for <strong className="text-gray-900">{email}</strong>, a reset link is on its way. It works once and expires soon, so use it today. Check your spam folder if it hasn’t arrived in a few minutes.
+          </AuthHeading>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <Link to="/login" className={`${authPrimary} w-auto`}>Back to sign in <ArrowRight size={16} aria-hidden="true" /></Link>
+            <button type="button" onClick={() => setSent(false)} className={`text-[14px] ${authLink}`}>Use a different email</button>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
-              placeholder="you@example.com"
-            />
-            <button
-              type="submit"
-              disabled={loading}
-              className="bg-green-700 text-white py-3 rounded-full font-semibold hover:bg-green-800 transition disabled:opacity-60"
-            >
-              {loading ? 'Sending...' : 'Send Reset Link'}
+        </>
+      ) : (
+        <>
+          <AuthHeading eyebrow="Reset password" title="Forgot your password?">
+            Enter the email you signed up with and we’ll send you a reset link.
+          </AuthHeading>
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div>
+              <label htmlFor="fp-email" className={authLabel}>Email address</label>
+              <input id="fp-email" type="email" required autoComplete="email" inputMode="email"
+                value={email} onChange={(e) => setEmail(e.target.value)} className={authField} placeholder="you@example.com" />
+            </div>
+            <button type="submit" disabled={loading} className={authPrimary}>
+              {loading ? 'Sending…' : <>Send reset link <ArrowRight size={16} aria-hidden="true" /></>}
             </button>
-            <Link to="/login" className="text-center text-sm text-green-700 hover:underline">
-              Back to login
-            </Link>
           </form>
-        )}
-      </div>
-    </div>
+          <p className="mt-10 pt-6 border-t border-gray-900/15 text-[14px] text-gray-700">
+            Remembered it? <Link to="/login" className={authLink}>Sign in</Link>
+          </p>
+        </>
+      )}
+    </AuthLayout>
   );
 }

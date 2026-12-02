@@ -54,6 +54,8 @@ const schoolSchema = new mongoose.Schema(
       },
     ],
     profileViews: { type: Number, default: 0 },
+    // Daily profile views, keyed YYYY-MM-DD (Africa/Lagos). Powers the owner's views trend chart.
+    viewsByDay: { type: Map, of: Number, default: {} },
     enquiryCount: { type: Number, default: 0 },
     contact: {
       phone: { type: String },

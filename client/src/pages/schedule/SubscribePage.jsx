@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
-import { GraduationCap, Star, Zap, CheckCircle, ChevronLeft, Globe } from 'lucide-react';
+import { CheckCircle, ArrowRight } from 'lucide-react';
+import { pillPrimary, textLink } from '../../components/Editorial';
+import { CheckoutShell, TutorSummary, CheckoutSteps, StepHead, choice, primaryBtn, eyebrow } from '../../components/Checkout';
 import { useAuth } from '../../context/AuthContext';
 import { initializePaystack } from '../../utils/paystack';
 
@@ -123,318 +125,180 @@ export default function SubscribePage() {
       });
   }
 
+  const profileUrl = `/tutors/${tutorId}`;
+  const dashboardUrl = currentUser?.role === 'parent' ? '/dashboard/parent' : '/dashboard/student';
+  const perSession = tutor?.hourlyRateNaira ? Math.round(tutor.hourlyRateNaira * (sessionDur / 60)) : 0;
+
+  const summaryRows = [
+    ['Sessions', `${timesPerWeek} a week, ${sessionDur} min each`],
+    ['Per month', `About ${timesPerWeek * 4} sessions`],
+    perSession > 0 && ['Per session', `₦${perSession.toLocaleString()}`],
+  ].filter(Boolean);
+
   return (
-    <div className="min-h-screen bg-gray-50 py-6 px-4">
-      <div className="max-w-xl mx-auto space-y-4">
+    <CheckoutShell backTo={profileUrl} backLabel="Back to profile"
+      aside={
+        <TutorSummary tutor={tutor} label="Weekly classes with" rows={summaryRows}
+          total={monthlyRate > 0 ? { label: 'Monthly total', value: `₦${monthlyRate.toLocaleString()}`, note: 'Billed monthly with Paystack' } : null} />
+      }>
 
-        {/* Brand strip */}
-        <div className="flex items-center justify-center gap-2 mb-2">
-          <div className="w-7 h-7 bg-green-700 rounded-lg flex items-center justify-center">
-            <GraduationCap size={14} className="text-white" />
-          </div>
-          <span className="text-sm font-bold text-gray-700">Education Naija &amp; Overseas</span>
-        </div>
+      {step < 4 && <CheckoutSteps steps={['How often', 'Schedule', 'Payment']} step={step} />}
 
-        {/* Tutor card */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-green-100 flex items-center justify-center text-green-700 font-extrabold text-xl shrink-0 overflow-hidden">
-            {tutor?.profilePhoto
-              ? <img src={tutor.profilePhoto} alt="" className="w-full h-full object-cover" />
-              : tutorName[0]}
-          </div>
-          <div className="flex-1 min-w-0">
-            <h1 className="font-extrabold text-gray-900">{tutorName}</h1>
-            {tutor?.headline && <p className="text-xs text-gray-500 mt-0.5 truncate">{tutor.headline}</p>}
-            <div className="flex flex-wrap gap-1.5 mt-1.5">
-              {tutor?.subjects?.slice(0, 3).map(s => (
-                <span key={s} className="text-[11px] bg-green-50 text-green-700 px-2 py-0.5 rounded-full font-semibold">{s}</span>
+      {/* ── Step 1: Frequency ──────────────────────────────────────── */}
+      {step === 1 && (
+        <section className="max-w-2xl">
+          <StepHead title="How often each week?" intro="Choose how many sessions you would like each week." />
+          <fieldset>
+            <legend className="sr-only">Sessions per week</legend>
+            <div className="grid grid-cols-5 gap-2">
+              {[1, 2, 3, 4, 5].map(n => (
+                <button key={n} type="button" aria-pressed={timesPerWeek === n} onClick={() => setTimesPerWeek(n)}
+                  className={`py-4 text-center ${choice(timesPerWeek === n)}`}>
+                  <span className="block font-display text-[2rem] leading-none tabular-nums">{n}</span>
+                  <span className={`block mt-1.5 text-[12px] ${timesPerWeek === n ? 'text-white/75' : 'text-gray-600'}`}>a week</span>
+                </button>
               ))}
-              {tutor?.rating > 0 && (
-                <span className="text-[11px] bg-yellow-50 text-yellow-700 px-2 py-0.5 rounded-full font-semibold flex items-center gap-0.5">
-                  <Star size={10} fill="currentColor" /> {tutor.rating.toFixed(1)}
-                </span>
-              )}
             </div>
-          </div>
-        </div>
+          </fieldset>
 
-        {/* Step progress */}
-        {step < 4 && (
-          <div className="flex items-center gap-2 px-1">
+          {monthlyRate > 0 ? (
+            <div className="mt-8 flex items-baseline justify-between gap-4 pt-4 border-t border-gray-900">
+              <p className="text-[15px] text-gray-700">{timesPerWeek * 4} sessions a month, about</p>
+              <p className="font-display font-light text-[2.4rem] leading-none tabular-nums text-gray-900">₦{monthlyRate.toLocaleString()}</p>
+            </div>
+          ) : (
+            <p className="mt-8 text-[15px] text-gray-700">This tutor has not set a rate yet. Contact them from their profile.</p>
+          )}
+          <p className="mt-3 text-[13px] text-gray-600">Your time zone: {studentTz}</p>
+
+          <button type="button" onClick={() => { if (monthlyRate > 0) setStep(2); else toast.error('Tutor rate not configured'); }}
+            className={`mt-8 ${primaryBtn} sm:w-auto`}>
+            Continue <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        </section>
+      )}
+
+      {/* ── Step 2: Preferred slots ────────────────────────────────── */}
+      {step === 2 && (
+        <section className="max-w-2xl">
+          <StepHead onBack={() => setStep(1)} title="Choose your weekly times"
+            intro={`Pick a day and time for each of your ${timesPerWeek} weekly session${timesPerWeek > 1 ? 's' : ''}. They repeat every week this month.`} />
+
+          <ol className="border-t border-gray-900">
+            {slots.map((slot, i) => {
+              const timesAvail = timesForDay(avail?.weeklySlots, slot.day, sessionDur);
+              return (
+                <li key={i} className="py-6 border-b border-gray-900/15">
+                  <p className="font-display text-[1.4rem] leading-none text-gray-900">Session {i + 1}</p>
+
+                  <fieldset className="mt-4">
+                    <legend className={`${eyebrow} mb-2`}>Day</legend>
+                    <div className="flex flex-wrap gap-2">
+                      {DAYS_LABEL.map((label, dayIdx) => {
+                        const open = availableDays.includes(dayIdx);
+                        const on = slot.day === dayIdx && open;
+                        return (
+                          <button key={dayIdx} type="button" disabled={!open} aria-pressed={on} aria-label={label}
+                            onClick={() => updateSlot(i, 'day', dayIdx)}
+                            className={`min-h-11 min-w-14 px-3 text-[14px] font-semibold ${choice(on, !open)}`}>
+                            {label.slice(0, 3)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+
+                  <fieldset className="mt-4">
+                    <legend className={`${eyebrow} mb-2`}>Time <span className="normal-case tracking-normal font-normal">(tutor’s time zone)</span></legend>
+                    {timesAvail.length === 0 ? (
+                      <p className="text-[14px] text-gray-600">No times on this day. Choose another day.</p>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        {timesAvail.map(t => (
+                          <button key={t} type="button" aria-pressed={slot.time === t} onClick={() => updateSlot(i, 'time', t)}
+                            className={`min-h-11 px-3.5 text-[14px] font-semibold tabular-nums ${choice(slot.time === t)}`}>
+                            {t}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </fieldset>
+                </li>
+              );
+            })}
+          </ol>
+
+          <button type="button" onClick={() => { if (slotsValid()) setStep(3); else toast.error('Please pick a time for every session'); }}
+            className={`mt-8 ${primaryBtn} sm:w-auto`}>
+            Continue to payment <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        </section>
+      )}
+
+      {/* ── Step 3: Payment summary ────────────────────────────────── */}
+      {step === 3 && (
+        <section className="max-w-2xl">
+          <StepHead onBack={() => setStep(2)} title="Review your plan" intro="Check the details, then pay for the first month." />
+
+          <dl className="border-t border-gray-900 text-[15px]">
             {[
-              { n: 1, label: 'Frequency' },
-              { n: 2, label: 'Schedule' },
-              { n: 3, label: 'Payment' },
-            ].map(({ n, label }) => (
-              <div key={n} className="flex items-center gap-2 shrink-0">
-                <div className={`flex items-center gap-1.5 text-xs font-semibold ${step >= n ? 'text-green-700' : 'text-gray-300'}`}>
-                  <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold transition ${
-                    step > n  ? 'bg-green-600 text-white'
-                    : step === n ? 'bg-green-700 text-white'
-                    : 'bg-gray-200 text-gray-400'
-                  }`}>
-                    {step > n ? '✓' : n}
-                  </div>
-                  {label}
-                </div>
-                {n < 3 && <div className="w-6 h-px bg-gray-200" />}
+              ['Tutor', tutorName],
+              ['Sessions', `${timesPerWeek} a week · ${sessionDur} minutes each`],
+              ...slots.map((s, i) => [`Session ${i + 1}`, `${DAYS_LABEL[s.day]}s at ${s.time}`]),
+            ].map(([k, v]) => (
+              <div key={k} className="grid grid-cols-[7rem_1fr] sm:grid-cols-[9rem_1fr] gap-4 py-3.5 border-b border-gray-900/15">
+                <dt className="text-gray-600">{k}</dt>
+                <dd className="text-gray-900">{v}</dd>
               </div>
             ))}
+          </dl>
+
+          <div className="mt-8 flex items-baseline justify-between gap-4 pt-4 border-t border-gray-900">
+            <p className="font-semibold text-gray-900">Monthly total</p>
+            <p className="font-display font-light text-[2.4rem] leading-none tabular-nums text-gray-900">₦{monthlyRate.toLocaleString()}</p>
           </div>
-        )}
+          <p className="mt-3 text-[14px] text-gray-700">This covers one month (about {timesPerWeek * 4} sessions). Sessions are booked automatically once payment is confirmed.</p>
 
-        {/* Card */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+          <button type="button" onClick={initPaystack} disabled={paying} className={`mt-8 ${primaryBtn}`}>
+            {paying ? 'Processing…' : <>Pay ₦{monthlyRate.toLocaleString()} and start <ArrowRight size={16} aria-hidden="true" /></>}
+          </button>
+          <p className="mt-3 text-center text-[13px] text-gray-600">Paid securely with Paystack.</p>
+        </section>
+      )}
 
-          {/* ── Step 1: Frequency ─────────────────────────────────────────── */}
-          {step === 1 && (
-            <div className="space-y-4">
-              <div>
-                <h2 className="font-bold text-gray-900">How often per week?</h2>
-                <p className="text-xs text-gray-500 mt-0.5">Choose how many sessions you'd like each week.</p>
-              </div>
+      {/* ── Step 4: Success ────────────────────────────────────────── */}
+      {step === 4 && (
+        <section className="max-w-2xl">
+          <p className="inline-flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.14em] text-green-700">
+            <CheckCircle size={16} aria-hidden="true" /> Subscribed
+          </p>
+          <h1 className="mt-3 font-display font-light text-[2.6rem] sm:text-[3.2rem] leading-[0.98] tracking-[-0.035em] text-gray-900">You’re all set.</h1>
+          <p className="mt-4 text-[17px] leading-relaxed text-gray-700">
+            Your monthly plan with <strong className="text-gray-900">{tutorName}</strong> is active. We’ll remind you before each session.
+          </p>
 
-              <div className="grid grid-cols-5 gap-2">
-                {[1, 2, 3, 4, 5].map(n => (
-                  <button key={n} type="button"
-                    onClick={() => setTimesPerWeek(n)}
-                    className={`py-4 rounded-2xl text-center transition border ${
-                      timesPerWeek === n
-                        ? 'bg-green-700 text-white border-green-700'
-                        : 'bg-gray-50 text-gray-700 border-gray-200 hover:border-green-400 hover:bg-green-50'
-                    }`}
-                  >
-                    <div className="text-xl font-extrabold">{n}×</div>
-                    <div className="text-[10px] mt-0.5 font-medium">per week</div>
-                  </button>
+          {bookings.length > 0 && (
+            <div className="mt-10">
+              <p className={eyebrow}>Your sessions this month ({bookings.length})</p>
+              <ul className="mt-3 border-t border-gray-900 max-h-72 overflow-y-auto">
+                {[...bookings].sort((a, b) => new Date(a.date) - new Date(b.date)).map((b, i) => (
+                  <li key={i} className="flex justify-between gap-4 py-3 border-b border-gray-900/15 text-[15px]">
+                    <span className="text-gray-900">{new Date(b.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+                    <span className="text-gray-700 tabular-nums">{b.timeSlot}</span>
+                  </li>
                 ))}
-              </div>
-
-              {/* Monthly price preview */}
-              {monthlyRate > 0 ? (
-                <div className="bg-green-50 border border-green-200 rounded-xl p-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs text-green-700 font-medium">Monthly total</p>
-                      <p className="text-2xl font-extrabold text-green-800">
-                        ₦{monthlyRate.toLocaleString()}
-                      </p>
-                    </div>
-                    <div className="text-right text-xs text-green-600">
-                      <p>{timesPerWeek}× / week</p>
-                      <p>~{timesPerWeek * 4} sessions</p>
-                      <p>{sessionDur} min each</p>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 text-xs text-gray-500 text-center">
-                  Rate not set — contact the tutor directly.
-                </div>
-              )}
-
-              <div className="flex items-center gap-1.5 text-xs text-gray-400">
-                <Globe size={11} /> Your timezone: <strong>{studentTz}</strong>
-              </div>
-
-              <button
-                onClick={() => { if (monthlyRate > 0) setStep(2); else toast.error('Tutor rate not configured'); }}
-                className="w-full bg-green-700 text-white py-3 rounded-xl font-bold text-sm hover:bg-green-800 transition"
-              >
-                Continue →
-              </button>
+              </ul>
             </div>
           )}
 
-          {/* ── Step 2: Preferred slots ──────────────────────────────────── */}
-          {step === 2 && (
-            <div className="space-y-4">
-              <button onClick={() => setStep(1)} className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 transition">
-                <ChevronLeft size={15} /> Back
-              </button>
-
-              <div>
-                <h2 className="font-bold text-gray-900">Pick your preferred slots</h2>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Choose a day + time for each of your {timesPerWeek} weekly session{timesPerWeek > 1 ? 's' : ''}.
-                  These repeat every week for the month.
-                </p>
-              </div>
-
-              {slots.map((slot, i) => {
-                const timesAvail = timesForDay(avail?.weeklySlots, slot.day, sessionDur);
-                return (
-                  <div key={i} className="border border-gray-200 rounded-2xl p-3 space-y-2.5">
-                    <p className="text-xs font-bold text-gray-700">Session {i + 1}</p>
-
-                    <div>
-                      <p className="text-[11px] text-gray-500 mb-1.5">Day</p>
-                      <div className="flex flex-wrap gap-2">
-                        {DAYS_LABEL.map((label, dayIdx) => {
-                          const isAvail = availableDays.includes(dayIdx);
-                          return (
-                            <button key={dayIdx} type="button" disabled={!isAvail}
-                              onClick={() => updateSlot(i, 'day', dayIdx)}
-                              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
-                                slot.day === dayIdx && isAvail
-                                  ? 'bg-green-700 text-white border-green-700'
-                                  : isAvail
-                                    ? 'bg-gray-50 text-gray-600 border-gray-200 hover:border-green-300 hover:bg-green-50'
-                                    : 'text-gray-300 border-gray-100 cursor-default'
-                              }`}
-                            >
-                              {label.slice(0, 3)}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div>
-                      <p className="text-[11px] text-gray-500 mb-1.5">Time <span className="text-gray-400">(tutor timezone)</span></p>
-                      {timesAvail.length === 0 ? (
-                        <p className="text-xs text-gray-400">No times available for this day</p>
-                      ) : (
-                        <div className="flex flex-wrap gap-2">
-                          {timesAvail.map(t => (
-                            <button key={t} type="button"
-                              onClick={() => updateSlot(i, 'time', t)}
-                              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
-                                slot.time === t
-                                  ? 'bg-green-700 text-white border-green-700'
-                                  : 'bg-gray-50 text-gray-600 border-gray-200 hover:border-green-300 hover:bg-green-50'
-                              }`}
-                            >
-                              {t}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-
-              <button
-                onClick={() => { if (slotsValid()) setStep(3); else toast.error('Please pick a time for every session'); }}
-                className="w-full bg-green-700 text-white py-3 rounded-xl font-bold text-sm hover:bg-green-800 transition"
-              >
-                Continue to Payment →
-              </button>
-            </div>
-          )}
-
-          {/* ── Step 3: Payment summary ──────────────────────────────────── */}
-          {step === 3 && (
-            <div className="space-y-4">
-              <button onClick={() => setStep(2)} className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 transition">
-                <ChevronLeft size={15} /> Back
-              </button>
-
-              <div>
-                <h2 className="font-bold text-gray-900">Subscription Summary</h2>
-                <p className="text-xs text-gray-500 mt-0.5">Review your plan before paying.</p>
-              </div>
-
-              <div className="border border-gray-200 rounded-2xl p-4 space-y-3">
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Tutor</span>
-                  <span className="font-semibold text-gray-900">{tutorName}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Sessions per week</span>
-                  <span className="font-semibold text-gray-900">{timesPerWeek}×</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Session duration</span>
-                  <span className="font-semibold text-gray-900">{sessionDur} min</span>
-                </div>
-
-                <div className="border-t border-gray-100 pt-3 space-y-1.5">
-                  {slots.map((s, i) => (
-                    <div key={i} className="flex justify-between text-xs">
-                      <span className="text-gray-400">Slot {i + 1}</span>
-                      <span className="font-medium text-gray-700">
-                        {DAYS_LABEL[s.day]}s at {s.time}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="border-t border-gray-100 pt-3 flex justify-between items-center">
-                  <span className="text-sm font-bold text-gray-900">Monthly Total</span>
-                  <span className="text-2xl font-extrabold text-green-700">₦{monthlyRate.toLocaleString()}</span>
-                </div>
-              </div>
-
-              <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs text-amber-700">
-                Payment is for one month (~{timesPerWeek * 4} sessions). Sessions are auto-booked upon payment confirmation.
-              </div>
-
-              <button
-                onClick={initPaystack}
-                disabled={paying}
-                className="w-full bg-green-700 text-white py-3.5 rounded-xl font-bold text-sm hover:bg-green-800 transition disabled:opacity-60 flex items-center justify-center gap-2"
-              >
-                {paying ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                    Processing…
-                  </>
-                ) : (
-                  <>
-                    <Zap size={16} />
-                    Pay ₦{monthlyRate.toLocaleString()} — Activate Subscription
-                  </>
-                )}
-              </button>
-
-              <p className="text-center text-[11px] text-gray-400">Secured by Paystack · 256-bit SSL</p>
-            </div>
-          )}
-
-          {/* ── Step 4: Success ──────────────────────────────────────────── */}
-          {step === 4 && (
-            <div className="text-center py-6 space-y-4">
-              <div className="w-16 h-16 bg-green-100 rounded-2xl flex items-center justify-center mx-auto">
-                <CheckCircle size={32} className="text-green-600" />
-              </div>
-              <div>
-                <h2 className="text-xl font-extrabold text-gray-900 mb-1">You're Subscribed!</h2>
-                <p className="text-sm text-gray-500">
-                  Your monthly subscription with <strong>{tutorName}</strong> is now active.
-                </p>
-              </div>
-
-              {bookings.length > 0 && (
-                <div className="border border-green-200 rounded-2xl p-4 text-left space-y-2">
-                  <p className="text-xs font-bold text-green-800">Sessions booked ({bookings.length} total)</p>
-                  <div className="space-y-1 max-h-48 overflow-y-auto">
-                    {[...bookings]
-                      .sort((a, b) => new Date(a.date) - new Date(b.date))
-                      .map((b, i) => (
-                        <div key={i} className="flex justify-between text-xs text-gray-600">
-                          <span>{new Date(b.date).toDateString()}</span>
-                          <span className="font-medium">{b.timeSlot}</span>
-                        </div>
-                      ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="flex flex-col gap-2">
-                <button
-                  onClick={() => navigate('/dashboard/student')}
-                  className="w-full bg-green-700 text-white py-3 rounded-xl font-bold text-sm hover:bg-green-800 transition"
-                >
-                  Go to My Dashboard
-                </button>
-                <a href="/" className="text-xs text-gray-400 hover:underline">Back to Home</a>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+          <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <button type="button" onClick={() => navigate(dashboardUrl)} className={pillPrimary}>
+              Go to my dashboard <ArrowRight size={16} aria-hidden="true" />
+            </button>
+            <Link to="/" className={`${textLink} text-gray-900`}>Back to home</Link>
+          </div>
+        </section>
+      )}
+    </CheckoutShell>
   );
 }

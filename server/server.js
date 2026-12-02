@@ -47,6 +47,9 @@ io.on('connection', (socket) => {
 });
 
 // Routes
+// Lightweight wake-up / uptime check — no database work
+app.get('/api/health', (req, res) => res.json({ ok: true, time: Date.now() }));
+
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/schools', require('./routes/schools'));
 app.use('/api/bookings', require('./routes/bookings'));
@@ -69,6 +72,8 @@ app.use('/api/coupons', require('./routes/coupons'));
 app.use('/api/tutor-quiz', require('./routes/tutorQuiz'));
 app.use('/api/admission', require('./routes/admission'));
 app.use('/api/settings', require('./routes/settings'));
+app.use('/api/admin/analytics', require('./routes/analytics'));
+app.use('/api/notifications', require('./routes/notifications'));
 
 app.get('/', (req, res) => res.json({ message: 'Education Education Naija & Overseas API running' }));
 

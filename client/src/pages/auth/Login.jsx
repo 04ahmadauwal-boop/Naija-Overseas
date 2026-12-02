@@ -3,15 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
-import { Eye, EyeOff, CheckCircle, Mail, RefreshCw } from 'lucide-react';
-import Logo from '../../components/Logo';
-
-const PERKS = [
-  'Compare 500+ verified schools side by side',
-  'Get expert study abroad placement guidance',
-  'Free for students and parents — always',
-  'Trusted by 10,000+ families across West Africa',
-];
+import { Eye, EyeOff, Mail, RefreshCw, ArrowRight } from 'lucide-react';
+import AuthLayout, { AuthHeading, authField, authLabel, authPrimary, authLink } from '../../components/AuthLayout';
 
 export default function Login() {
   const { login } = useAuth();
@@ -21,6 +14,7 @@ export default function Login() {
   const sessionExpired = searchParams.get('session') === 'expired';
   const [form, setForm] = useState({ email: '', password: '' });
   const [loading, setLoading] = useState(false);
+  const [slow, setSlow] = useState(false); // backend is waking up
   const [showPw, setShowPw] = useState(false);
   const [unverified, setUnverified] = useState(false);
   const [resending, setResending] = useState(false);
@@ -29,6 +23,8 @@ export default function Login() {
     e.preventDefault();
     setUnverified(false);
     setLoading(true);
+    setSlow(false);
+    const slowTimer = setTimeout(() => setSlow(true), 4000);
     try {
       const user = await login(form.email, form.password);
       toast.success(`Welcome back, ${user.name.split(' ')[0]}!`);
@@ -44,10 +40,14 @@ export default function Login() {
     } catch (err) {
       if (err.response?.data?.unverified) {
         setUnverified(true);
+      } else if (err.code === 'ECONNABORTED' || !err.response) {
+        toast.error('Our server took too long to respond. Please check your connection and try again.');
       } else {
         toast.error(err.response?.data?.message || 'Login failed');
       }
     } finally {
+      clearTimeout(slowTimer);
+      setSlow(false);
       setLoading(false);
     }
   };
@@ -65,142 +65,74 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex">
+    <AuthLayout
+      heading={<>Good to see you <span className="italic">again.</span></>}
+      intro="Pick up where you left off: your applications, sessions and saved schools are waiting."
+      topLink={<span className="text-[14px] text-gray-700"><span className="hidden sm:inline">New here? </span><Link to="/register" className={authLink}>Create an account</Link></span>}
+    >
+      <AuthHeading eyebrow="Sign in" title="Welcome back.">
+        Use the email and password you registered with.
+      </AuthHeading>
 
-      {/* ── LEFT BRAND PANEL ──────────────────────────────── */}
-      <div className="hidden lg:flex lg:w-1/2 bg-green-900 relative overflow-hidden flex-col justify-between p-12">
-        {/* Decorative blobs */}
-        <div className="absolute top-0 right-0 w-64 h-64 bg-green-700 rounded-full opacity-30 -translate-y-1/2 translate-x-1/2" />
-        <div className="absolute bottom-0 left-0 w-80 h-80 bg-green-800 rounded-full opacity-40 translate-y-1/2 -translate-x-1/4" />
-        <div className="absolute top-1/2 left-1/2 w-40 h-40 bg-green-600 rounded-full opacity-20 -translate-x-1/2 -translate-y-1/2" />
+      {sessionExpired && (
+        <p role="status" className="mb-6 border-l-2 border-yellow-500 bg-white px-4 py-3 text-[14px] text-gray-800">
+          Your session expired. Please sign in again to continue.
+        </p>
+      )}
 
-        <div className="relative z-10">
-          <div className="mb-12">
-            <Logo variant="dark" />
-          </div>
-
-          <h2 className="text-4xl font-extrabold text-white leading-tight mb-4">
-            Your education<br />journey starts here.
-          </h2>
-          <p className="text-green-300 text-base leading-relaxed mb-10">
-            West Africa's smartest school discovery and international admissions platform.
-          </p>
-
-          <div className="space-y-4">
-            {PERKS.map((perk) => (
-              <div key={perk} className="flex items-start gap-3">
-                <div className="w-6 h-6 bg-green-700 rounded-full flex items-center justify-center shrink-0 mt-0.5">
-                  <CheckCircle size={13} className="text-green-300" />
-                </div>
-                <p className="text-green-200 text-sm">{perk}</p>
-              </div>
-            ))}
-          </div>
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <div>
+          <label htmlFor="login-email" className={authLabel}>Email address</label>
+          <input id="login-email" type="email" required autoComplete="email" inputMode="email"
+            value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
+            className={authField} placeholder="you@example.com" />
         </div>
 
-        <div className="relative z-10">
-          <div className="bg-green-800/50 backdrop-blur-sm rounded-2xl p-5 border border-green-700/50">
-            <p className="text-green-200 text-sm italic leading-relaxed">
-              "Education Naija &amp; Overseas helped me compare schools in Lagos and Abuja in minutes. Found the perfect school for my daughter."
-            </p>
-            <div className="flex items-center gap-3 mt-4">
-              <div className="w-9 h-9 bg-green-600 rounded-full flex items-center justify-center text-white font-bold text-sm">AB</div>
-              <div>
-                <p className="text-white text-sm font-semibold">Mrs. Aisha Bello</p>
-                <p className="text-green-400 text-xs">Parent · Abuja</p>
-              </div>
-            </div>
+        <div>
+          <div className="flex items-baseline justify-between gap-3 mb-2">
+            <label htmlFor="login-password" className="text-[14px] font-semibold text-gray-900">Password</label>
+            <Link to="/forgot-password" className="text-[13px] text-gray-700 underline underline-offset-4 decoration-1 hover:text-gray-900">Forgot password?</Link>
           </div>
-        </div>
-      </div>
-
-      {/* ── RIGHT FORM PANEL ──────────────────────────────── */}
-      <div className="flex-1 flex items-center justify-center px-6 py-12 bg-white">
-        <div className="w-full max-w-md">
-
-          {/* Mobile logo */}
-          <div className="mb-8 lg:hidden">
-            <Logo />
-          </div>
-
-          <h1 className="text-3xl font-extrabold text-gray-900 mb-1">Welcome back</h1>
-          <p className="text-gray-500 mb-6">Sign in to your account to continue</p>
-          {sessionExpired && (
-            <div className="mb-6 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800 font-medium">
-              Your session expired. Please log in again to continue.
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Email address</label>
-              <input
-                type="email" required
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="w-full border border-gray-200 rounded-xl px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
-                placeholder="you@example.com"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Password</label>
-              <div className="relative">
-                <input
-                  type={showPw ? 'text' : 'password'} required
-                  value={form.password}
-                  onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  className="w-full border border-gray-200 rounded-xl px-4 py-3.5 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
-                  placeholder="••••••••"
-                />
-                <button type="button" onClick={() => setShowPw(!showPw)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                  {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-              <div className="text-right mt-1.5">
-                <Link to="/forgot-password" className="text-sm text-green-700 hover:underline font-medium">Forgot password?</Link>
-              </div>
-            </div>
-
-            {/* Unverified email banner */}
-            {unverified && (
-              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4">
-                <div className="flex items-start gap-3">
-                  <Mail size={18} className="text-amber-600 shrink-0 mt-0.5" />
-                  <div className="flex-1">
-                    <p className="text-sm font-bold text-amber-800">Email not verified</p>
-                    <p className="text-xs text-amber-700 mt-0.5 leading-relaxed">
-                      Please check your inbox for the verification link we sent to <strong>{form.email}</strong>.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleResend}
-                  disabled={resending}
-                  className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-amber-700 hover:text-amber-900 transition disabled:opacity-60"
-                >
-                  <RefreshCw size={12} className={resending ? 'animate-spin' : ''} />
-                  {resending ? 'Sending…' : 'Resend verification email'}
-                </button>
-              </div>
-            )}
-
-            <button type="submit" disabled={loading}
-              className="w-full bg-green-700 text-white py-4 rounded-xl font-bold hover:bg-green-800 transition disabled:opacity-60 text-sm flex items-center justify-center gap-2">
-              {loading ? (
-                <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Signing in...</>
-              ) : 'Sign In →'}
+          <div className="relative">
+            <input id="login-password" type={showPw ? 'text' : 'password'} required autoComplete="current-password"
+              value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}
+              className={`${authField} pr-12`} />
+            <button type="button" onClick={() => setShowPw(!showPw)} aria-label={showPw ? 'Hide password' : 'Show password'} aria-pressed={showPw}
+              className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-gray-500 hover:text-gray-900">
+              {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
-          </form>
-
-          <p className="text-center text-sm text-gray-500 mt-8">
-            Don&apos;t have an account?{' '}
-            <Link to="/register" className="text-green-700 font-bold hover:underline">Create one free →</Link>
-          </p>
+          </div>
         </div>
-      </div>
-    </div>
+
+        {unverified && (
+          <div role="alert" className="border-l-2 border-yellow-500 bg-white px-4 py-3.5">
+            <p className="flex items-center gap-2 text-[14px] font-semibold text-gray-900">
+              <Mail size={16} aria-hidden="true" /> Please verify your email first
+            </p>
+            <p className="mt-1 text-[14px] leading-relaxed text-gray-700">
+              We sent a verification link to <strong className="text-gray-900">{form.email}</strong>. Open it, then sign in again.
+            </p>
+            <button type="button" onClick={handleResend} disabled={resending}
+              className="mt-2 inline-flex items-center gap-1.5 min-h-10 text-[14px] font-semibold text-gray-900 underline underline-offset-4 decoration-1 disabled:opacity-60">
+              <RefreshCw size={14} className={resending ? 'animate-spin' : ''} aria-hidden="true" />
+              {resending ? 'Sending…' : 'Send the link again'}
+            </button>
+          </div>
+        )}
+
+        <button type="submit" disabled={loading} className={`${authPrimary} mt-2`}>
+          {loading ? 'Signing in…' : <>Sign in <ArrowRight size={16} aria-hidden="true" /></>}
+        </button>
+        {slow && (
+          <p className="text-[14px] text-gray-700" role="status" aria-live="polite">
+            Waking up our server. The first sign-in after a quiet spell can take up to a minute, so please keep this page open.
+          </p>
+        )}
+      </form>
+
+      <p className="mt-10 pt-6 border-t border-gray-900/15 text-[14px] text-gray-700">
+        Don&apos;t have an account? <Link to="/register" className={authLink}>Create one free</Link>
+      </p>
+    </AuthLayout>
   );
 }

@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import {
-  Mail, Phone, MapPin, MessageSquare, Clock, Send,
+  Mail, Phone, MapPin, MessageSquare, Send,
   CheckCircle, Globe, Zap, Shield, ArrowRight,
 } from 'lucide-react';
 import api from '../utils/api';
+import PageHero from '../components/PageHero';
+import { Section, RuledList, pillPrimary } from '../components/Editorial';
 import toast from 'react-hot-toast';
 
 const CONTACT_CARDS = [
@@ -99,136 +101,67 @@ export default function Contact() {
   return (
     <div className="min-h-screen bg-gray-50">
 
-      {/* ── HERO ─────────────────────────────────────────────────── */}
-      <section className="relative bg-gray-950 py-14 sm:py-20 px-4 overflow-hidden">
-        {/* Dot-grid background */}
-        <div className="absolute inset-0 opacity-[0.04] pointer-events-none"
-          style={{ backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
-        <div className="absolute top-0 left-0 right-0 h-px bg-linear-to-r from-transparent via-green-500/40 to-transparent" />
-
-        <div className="max-w-3xl mx-auto text-center relative z-10">
-          <div className="inline-flex items-center gap-2 bg-white/10 border border-white/15 text-white text-xs font-semibold px-3 py-1.5 rounded-full mb-5">
-            <MessageSquare size={12} className="text-green-400" /> We&apos;re here to help
-          </div>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white mb-3 sm:mb-4 leading-tight tracking-tight">
-            Let&apos;s <em className="text-green-400 not-italic">Talk</em>
-          </h1>
-          <p className="text-gray-400 text-sm sm:text-base max-w-xl mx-auto leading-relaxed mb-8">
-            Have a question about school listings, study abroad, tutoring, or anything else?
-            We&apos;d love to hear from you.
-          </p>
-
-          {/* Quick contact pills */}
-          <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
-            <a href="mailto:info@visiteno.com"
-              className="flex items-center gap-2 text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 text-white px-3 py-2 rounded-full transition">
-              <Mail size={12} className="text-green-400" /> info@visiteno.com
-            </a>
-            <a href="https://wa.me/2347012345678" target="_blank" rel="noreferrer"
-              className="flex items-center gap-2 text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 text-white px-3 py-2 rounded-full transition">
-              <MessageSquare size={12} className="text-green-400" /> WhatsApp us →
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* ── CONTACT CARDS ─────────────────────────────────────────── */}
-      <section className="max-w-5xl mx-auto px-4 -mt-5 sm:-mt-6 relative z-10 mb-8 sm:mb-10">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {CONTACT_CARDS.map(({ icon: Icon, label, value, sub, href, color }) => (
-            <div key={label} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-5 flex flex-col gap-3 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
-              <div className={`w-9 h-9 sm:w-10 sm:h-10 ${color} rounded-xl flex items-center justify-center shrink-0`}>
-                <Icon size={16} className="text-white" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">{label}</p>
+      <PageHero
+        compact
+        label="Contact"
+        title="Talk to a person, not a form."
+        intro="Questions about a school listing, a university application abroad, or a tutor — our team replies to every message within one working day."
+      >
+        <dl className="mt-10 grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-6 max-w-5xl">
+          {CONTACT_CARDS.map(({ label, value, sub, href }) => (
+            <div key={label} className="pt-3 border-t border-gray-900">
+              <dt className="text-[12px] font-semibold uppercase tracking-[0.16em] text-gray-600">{label}</dt>
+              <dd className="mt-2">
                 {href ? (
-                  <a href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noreferrer"
-                    className="text-[11px] sm:text-xs font-bold text-gray-900 hover:text-green-700 transition break-all leading-snug block">{value}</a>
+                  <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noreferrer"
+                    className="font-display text-[1.2rem] leading-snug text-gray-900 underline underline-offset-4 decoration-gray-300 hover:decoration-gray-900 break-words">{value}</a>
                 ) : (
-                  <p className="text-[11px] sm:text-xs font-bold text-gray-900 leading-snug">{value}</p>
+                  <span className="font-display text-[1.2rem] leading-snug text-gray-900">{value}</span>
                 )}
-                <p className="text-[10px] text-gray-400 mt-1 leading-snug hidden sm:block">{sub}</p>
-              </div>
+                <span className="block mt-1 text-[14px] text-gray-600">{sub}</span>
+              </dd>
             </div>
           ))}
-        </div>
-      </section>
+        </dl>
+      </PageHero>
 
       {/* ── MAIN: INFO + FORM ─────────────────────────────────────── */}
-      <section className="max-w-6xl mx-auto px-4 pb-14 sm:pb-20">
-        <div className="grid lg:grid-cols-5 gap-6 sm:gap-8 lg:gap-10 items-start">
+      <section className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 py-16 sm:py-20">
+        <div className="grid lg:grid-cols-5 gap-12 lg:gap-16 items-start">
 
-          {/* LEFT: Extra info */}
-          <div className="lg:col-span-2 space-y-4">
-
-            {/* Office hours */}
-            <div className="bg-white border border-gray-100 rounded-2xl p-5 sm:p-6 shadow-sm">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-9 h-9 bg-gray-100 rounded-xl flex items-center justify-center">
-                  <Clock size={16} className="text-gray-600" />
-                </div>
-                <p className="font-bold text-gray-900 text-sm">Office Hours</p>
-              </div>
-              <div className="space-y-2.5 text-sm text-gray-600">
-                {[
-                  { day: 'Mon – Fri', hours: '8:00 AM – 6:00 PM (WAT)' },
-                  { day: 'Saturday',  hours: '9:00 AM – 2:00 PM (WAT)' },
-                  { day: 'Sunday',    hours: 'Closed' },
-                ].map(({ day, hours }) => (
-                  <div key={day} className="flex items-center justify-between gap-4 py-2 border-b border-gray-50 last:border-0">
-                    <span className="font-semibold text-gray-800 text-xs sm:text-sm">{day}</span>
-                    <span className={`text-[11px] sm:text-xs ${hours === 'Closed' ? 'text-gray-400' : 'text-gray-500'}`}>{hours}</span>
+          {/* LEFT: Hours + offices */}
+          <div className="lg:col-span-2 space-y-10">
+            <div>
+              <h2 className="font-display font-light text-[2rem] leading-none tracking-[-0.03em] text-gray-900">Office hours <span className="text-gray-400" aria-hidden="true">/</span></h2>
+              <dl className="mt-5 border-t border-gray-900">
+                {[['Monday – Friday', '8:00 – 18:00 WAT'], ['Saturday', '9:00 – 14:00 WAT'], ['Sunday', 'Closed']].map(([d, h]) => (
+                  <div key={d} className="flex justify-between gap-4 py-3 border-b border-gray-900/15 text-[15px]">
+                    <dt className="text-gray-800">{d}</dt>
+                    <dd className={h === 'Closed' ? 'text-gray-500' : 'text-gray-900 tabular-nums'}>{h}</dd>
                   </div>
                 ))}
-              </div>
+              </dl>
             </div>
-
-            {/* Where we are */}
-            <div className="bg-white border border-gray-100 rounded-2xl p-5 sm:p-6 shadow-sm">
-              <p className="font-bold text-gray-900 text-sm mb-4">Where We Are</p>
-              <div className="space-y-3">
-                {[
-                  { code: 'ng', country: 'Nigeria',    city: 'Lagos (HQ)',  active: true  },
-                  { code: 'gh', country: 'Ghana',      city: 'Accra',       active: true  },
-                  { code: 'gm', country: 'The Gambia', city: 'Banjul',      active: true  },
-                  { code: 'cm', country: 'Cameroon',   city: 'Douala',      active: true  },
-                ].map(({ code, country, city }) => (
-                  <div key={country} className="flex items-center gap-3">
-                    <img src={`https://flagcdn.com/w40/${code}.png`} alt={country}
-                      className="w-6 h-auto rounded-sm shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-gray-900 leading-none">{country}</p>
-                      <p className="text-[10px] text-gray-400 mt-0.5">{city}</p>
-                    </div>
-                    <CheckCircle size={12} className="text-green-500 ml-auto shrink-0" />
-                  </div>
+            <div>
+              <h2 className="font-display font-light text-[2rem] leading-none tracking-[-0.03em] text-gray-900">Where we are <span className="text-gray-400" aria-hidden="true">/</span></h2>
+              <ul className="mt-5 border-t border-gray-900">
+                {[['ng', 'Nigeria', 'Lagos (head office)'], ['gh', 'Ghana', 'Accra'], ['gm', 'The Gambia', 'Banjul'], ['cm', 'Cameroon', 'Douala']].map(([code, country, city]) => (
+                  <li key={country} className="flex items-center gap-4 py-3 border-b border-gray-900/15">
+                    <img src={`https://flagcdn.com/w40/${code}.png`} alt="" width="28" height="19" className="w-7 h-auto" />
+                    <span className="flex-1 text-[15px] text-gray-900">{country}</span>
+                    <span className="text-[14px] text-gray-600">{city}</span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
-
-            {/* WhatsApp CTA */}
-            <a href="https://wa.me/2347012345678" target="_blank" rel="noreferrer"
-              className="flex items-center justify-center gap-3 w-full bg-green-600 hover:bg-green-700 text-white py-3.5 sm:py-4 rounded-2xl font-bold transition shadow-lg shadow-green-100 text-sm">
-              <MessageSquare size={18} /> Chat on WhatsApp →
+            <a href="https://wa.me/2347012345678" target="_blank" rel="noreferrer" className={pillPrimary}>
+              <MessageSquare size={17} aria-hidden="true" /> Chat on WhatsApp
             </a>
-
-            {/* Social / website */}
-            <div className="bg-gray-950 rounded-2xl p-5 sm:p-6">
-              <p className="text-white font-bold text-sm mb-3">Education Naija &amp; Overseas</p>
-              <a href="https://visiteno.com" target="_blank" rel="noreferrer"
-                className="flex items-center gap-2 text-green-400 text-xs font-semibold hover:underline mb-4">
-                <Globe size={13} /> visiteno.com
-              </a>
-              <p className="text-gray-500 text-xs leading-relaxed">
-                West Africa&apos;s smartest school discovery and education platform. Free to use for parents and students.
-              </p>
-            </div>
           </div>
 
           {/* RIGHT: Contact form */}
           <div className="lg:col-span-3">
-            <div className="bg-white border border-gray-100 rounded-2xl sm:rounded-3xl p-5 sm:p-7 md:p-8 shadow-sm">
+            <div className="bg-white border-t-2 border-gray-900 p-5 sm:p-8">
               {sent ? (
                 <div className="text-center py-12 sm:py-16">
                   <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-5">
@@ -239,15 +172,15 @@ export default function Contact() {
                     We&apos;ll get back to you within 24 hours. Check your email for a confirmation.
                   </p>
                   <button onClick={() => setSent(false)}
-                    className="inline-flex items-center gap-2 bg-green-700 text-white px-7 py-3 rounded-xl font-semibold hover:bg-green-800 transition text-sm">
+                    className="inline-flex items-center gap-2 bg-green-700 text-white px-7 py-3 rounded-full font-semibold hover:bg-green-800 transition text-sm">
                     <ArrowRight size={14} /> Send Another Message
                   </button>
                 </div>
               ) : (
                 <>
                   <div className="mb-6">
-                    <h3 className="text-lg sm:text-xl font-extrabold text-gray-900">Send us a message</h3>
-                    <p className="text-gray-400 text-xs sm:text-sm mt-1">We read every message and reply personally.</p>
+                    <h2 className="font-display font-light text-[2rem] sm:text-[2.4rem] leading-none tracking-[-0.03em] text-gray-900">Send us a message</h2>
+                    <p className="text-gray-700 text-[15px] mt-3">We read every message and reply personally.</p>
                   </div>
 
                   <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
@@ -297,7 +230,7 @@ export default function Contact() {
 
                     {/* Submit */}
                     <button type="submit" disabled={loading}
-                      className="w-full bg-green-700 text-white py-3.5 sm:py-4 rounded-xl font-bold hover:bg-green-800 active:scale-[0.99] transition disabled:opacity-60 text-sm flex items-center justify-center gap-2 shadow-lg shadow-green-100">
+                      className="w-full bg-green-700 text-white py-3.5 sm:py-4 rounded-full font-bold hover:bg-green-800 transition disabled:opacity-60 text-sm flex items-center justify-center gap-2 shadow-lg ">
                       {loading ? (
                         <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Sending…</>
                       ) : (
@@ -320,22 +253,10 @@ export default function Contact() {
         </div>
       </section>
 
-      {/* ── TRUST STRIP ───────────────────────────────────────────── */}
-      <section className="bg-white border-t border-gray-100 py-10 sm:py-12 px-4">
-        <div className="max-w-4xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
-          {TRUST.map(({ icon: Icon, title, desc, color }) => (
-            <div key={title} className="flex items-start sm:flex-col sm:items-center sm:text-center gap-4 sm:gap-3 bg-gray-50 border border-gray-100 rounded-2xl p-5 sm:p-6">
-              <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 ${color}`}>
-                <Icon size={18} />
-              </div>
-              <div>
-                <h4 className="font-bold text-gray-900 text-sm mb-0.5 sm:mb-1">{title}</h4>
-                <p className="text-gray-500 text-xs sm:text-sm leading-relaxed">{desc}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* ── WHAT TO EXPECT ──────────────────────────────────────── */}
+      <Section tone="paper">
+        <RuledList items={TRUST.map(({ title, desc }) => ({ title, desc }))} />
+      </Section>
     </div>
   );
 }

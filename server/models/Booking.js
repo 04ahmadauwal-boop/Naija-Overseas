@@ -18,6 +18,7 @@ const bookingSchema = new mongoose.Schema(
     status: { type: String, enum: ['pending', 'confirmed', 'completed', 'cancelled'], default: 'pending' },
     notes: { type: String },
     paymentRef: { type: String },
+    amountPaid: { type: Number, default: 0 }, // naira, as recorded at booking time
     callLink: { type: String },
     // Scheduling fields
     timezone:         { type: String },

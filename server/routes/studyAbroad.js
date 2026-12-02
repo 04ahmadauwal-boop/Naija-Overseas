@@ -12,6 +12,17 @@ const { protect, optionalAuth } = require('../middleware/auth');
 const isAdmin = require('../middleware/isAdmin');
 const sendEmail = require('../utils/sendEmail');
 const sendWhatsApp = require('../utils/sendWhatsApp');
+const { notify, notifyAdmins, emailHtml, esc } = require('../utils/notify');
+
+// Fields a student may set when applying (status, notes and history are admin-only).
+const APPLICATION_FIELDS = ['fullName', 'email', 'phone', 'destinationCountry', 'university', 'program', 'intake', 'currentQualification', 'requiresVisa'];
+const STATUS_COPY = {
+  submitted: { label: 'Submitted', tone: 'info', line: 'We have your application and will start reviewing it shortly.' },
+  'in-review': { label: 'In review', tone: 'info', line: 'An admissions counsellor is now reviewing your application.' },
+  'documents-requested': { label: 'Documents needed', tone: 'warning', line: 'We need some documents from you before we can continue. Upload them from the Documents tab on your dashboard.' },
+  admitted: { label: 'Admitted', tone: 'success', line: 'Congratulations, you have been admitted. Your counsellor will contact you about the next steps.' },
+  rejected: { label: 'Not successful', tone: 'critical', line: 'Unfortunately this application was not successful. Your counsellor can talk you through other options.' },
+};
 
 const CLIENT_URL = process.env.CLIENT_URL || 'https://www.visiteno.com';
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -334,6 +345,7 @@ router.post('/consultation', optionalAuth, async (req, res) => {
       timeSlot: consultTime,
       status: 'pending',
       paymentRef: reference,
+      amountPaid: finalAmount !== undefined ? Math.max(0, Number(finalAmount) || 0) : 10000,
       notes: [
         educationLevel && `Education: ${educationLevel}`,
         destinationCountry && `Destination: ${destinationCountry}`,
@@ -561,9 +573,18 @@ router.post('/consultation', optionalAuth, async (req, res) => {
 // POST /api/study-abroad
 router.post('/', optionalAuth, async (req, res) => {
   try {
+    const fields = Object.fromEntries(APPLICATION_FIELDS.filter((k) => req.body[k] !== undefined).map((k) => [k, req.body[k]]));
     const application = await StudyAbroadApplication.create({
-      ...req.body,
+      ...fields,
       user: req.user?._id,
+      status: 'submitted',
+      statusHistory: [{ status: 'submitted', by: req.user?._id }],
+    });
+    notifyAdmins({
+      type: 'application.submitted',
+      title: `New study abroad application: ${fields.fullName || 'Student'}`,
+      body: [fields.destinationCountry, fields.program, fields.university].filter(Boolean).join(' · '),
+      link: '/admin/applications',
     });
 
     await sendEmail({
@@ -586,6 +607,7 @@ router.post('/', optionalAuth, async (req, res) => {
 router.get('/my', protect, async (req, res) => {
   try {
     const applications = await StudyAbroadApplication.find({ user: req.user._id })
+      .select('-notes -statusHistory.by')
       .sort({ createdAt: -1 });
     res.json({ applications });
   } catch (err) {
@@ -600,6 +622,7 @@ router.get('/', protect, isAdmin, async (req, res) => {
     const filter = status ? { status } : {};
     const applications = await StudyAbroadApplication.find(filter)
       .populate('user', 'name email')
+      .populate('statusHistory.by', 'name')
       .sort({ createdAt: -1 });
     res.json({ applications });
   } catch (err) {
@@ -610,13 +633,51 @@ router.get('/', protect, isAdmin, async (req, res) => {
 // PATCH /api/study-abroad/:id/status — admin updates status
 router.patch('/:id/status', protect, isAdmin, async (req, res) => {
   try {
-    const app = await StudyAbroadApplication.findByIdAndUpdate(
-      req.params.id,
-      { status: req.body.status, notes: req.body.notes },
-      { new: true }
-    );
+    const { status } = req.body;
+    if (status && !STATUS_COPY[status]) return res.status(400).json({ message: 'Unknown status' });
+    const studentNote = typeof req.body.studentNote === 'string' ? req.body.studentNote.trim().slice(0, 2000) : '';
+    const app = await StudyAbroadApplication.findById(req.params.id);
     if (!app) return res.status(404).json({ message: 'Application not found' });
-    res.json({ application: app });
+
+    const statusChanged = status && status !== app.status;
+    if (status) app.status = status;
+    if (req.body.notes !== undefined) app.notes = String(req.body.notes).slice(0, 5000); // internal
+    if (statusChanged || studentNote) {
+      app.statusHistory.push({ status: app.status, note: studentNote || undefined, by: req.user._id });
+      if (studentNote) app.studentNote = studentNote;
+    }
+    await app.save();
+
+    // Tell the student when something they can see has changed.
+    if (statusChanged || studentNote) {
+      const copy = STATUS_COPY[app.status];
+      const title = statusChanged
+        ? `Application update: ${copy.label}`
+        : 'New message from your counsellor';
+      const payload = {
+        type: 'application.status',
+        title,
+        body: studentNote || copy.line,
+        link: '/dashboard/student?tab=applications',
+        tone: copy.tone,
+        email: {
+          subject: `${title} — Education Naija & Overseas`,
+          html: emailHtml({
+            name: app.fullName,
+            heading: statusChanged ? `Your application is now: ${copy.label}` : 'A message from your counsellor',
+            paragraphs: [esc(copy.line)],
+            note: studentNote,
+            noteLabel: 'From your counsellor',
+            cta: { label: 'View my application', path: '/dashboard/student?tab=applications' },
+          }),
+        },
+      };
+      if (app.user) await notify(app.user, payload);
+      else sendEmail({ to: app.email, subject: payload.email.subject, html: payload.email.html }).catch(() => {});
+    }
+
+    const populated = await StudyAbroadApplication.findById(app._id).populate('user', 'name email').populate('statusHistory.by', 'name');
+    res.json({ application: populated });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

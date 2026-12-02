@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Search, X, Plus, GraduationCap, MapPin, ChevronRight, ExternalLink, Bookmark } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import api from '../utils/api';
+import { schoolCover } from '../utils/schoolImage';
 import toast from 'react-hot-toast';
 
 const ROWS = [
@@ -19,7 +20,6 @@ const ROWS = [
 ];
 
 const COL_ACCENT = ['border-green-500', 'border-blue-500', 'border-purple-500'];
-const COL_BG     = ['bg-green-700',     'bg-blue-700',     'bg-purple-700'    ];
 
 function getNestedValue(obj, path) {
   return path.split('.').reduce((acc, key) => acc?.[key], obj);
@@ -67,13 +67,12 @@ function SchoolCard({ school, index, onRemove }) {
 
       {/* Cover image */}
       <div className="aspect-video w-full overflow-hidden bg-gray-200 shrink-0">
-        {school.images?.[0] ? (
-          <img src={school.images[0]} alt={school.name} className="w-full h-full object-cover" />
-        ) : (
-          <div className={`w-full h-full ${COL_BG[index]} flex items-center justify-center`}>
-            <GraduationCap size={32} className="text-white/40" />
+        {(() => { const c = schoolCover(school, 640); return (
+          <div className="relative w-full h-full">
+            <img src={c.src} alt={c.illustrative ? '' : school.name} className="w-full h-full object-cover" />
+            {c.illustrative && <span className="absolute left-2 bottom-2 bg-black/60 text-white text-[11px] px-1.5 py-0.5">Illustrative photo</span>}
           </div>
-        )}
+        ); })()}
       </div>
 
       {/* Info */}
@@ -167,9 +166,7 @@ export default function Compare() {
               <button onClick={() => addToCompare(school)}
                 className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition text-left">
                 <div className="w-9 h-9 rounded-lg overflow-hidden bg-green-100 shrink-0">
-                  {school.images?.[0]
-                    ? <img src={school.images[0]} alt="" className="w-full h-full object-cover" />
-                    : <div className="w-full h-full flex items-center justify-center"><GraduationCap size={14} className="text-green-600" /></div>}
+                  <img src={schoolCover(school, 120).src} alt="" className="w-full h-full object-cover" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-gray-900 text-sm truncate">{school.name}</p>
@@ -190,7 +187,7 @@ export default function Compare() {
         <div className="w-16 h-16 bg-green-50 border-2 border-dashed border-green-200 rounded-2xl flex items-center justify-center mx-auto mb-5">
           <GraduationCap size={28} className="text-green-500" />
         </div>
-        <h2 className="text-2xl font-extrabold text-gray-900 mb-2">Compare Schools</h2>
+        <h2 className="text-2xl font-medium text-gray-900 mb-2">Compare Schools</h2>
         <p className="text-gray-500 text-sm mb-8">Search for schools below to start comparing fees, facilities, results and more — side by side.</p>
         <div ref={searchRef} className="relative max-w-md mx-auto">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
@@ -229,8 +226,8 @@ export default function Compare() {
               <span className="hidden sm:inline">Back</span>
             </button>
             <div className="h-5 w-px bg-gray-200 hidden sm:block" />
-            <h1 className="text-base sm:text-lg font-extrabold text-gray-900 truncate">Compare Schools</h1>
-            <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full shrink-0">{schools.length}/3</span>
+            <h1 className="text-base sm:text-lg font-medium text-gray-900 truncate">Compare Schools</h1>
+            <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-sm shrink-0">{schools.length}/3</span>
           </div>
           {schools.length < 3 && (
             <button onClick={() => setShowSearchBar((v) => !v)}
@@ -303,18 +300,16 @@ export default function Compare() {
                   <th className="sticky left-0 z-10 bg-green-800 text-white text-left px-4 py-4 font-semibold text-xs uppercase tracking-wide w-32 sm:w-44 whitespace-nowrap">
                     Feature
                   </th>
-                  {schools.map((s, i) => (
+                  {schools.map((s) => (
                     <th key={s._id} className="bg-green-800 text-white px-4 py-4 font-semibold text-center min-w-44 sm:min-w-52">
                       <div className="flex flex-col items-center gap-2">
                         <div className="w-14 h-10 rounded-xl overflow-hidden border-2 border-white/30 shrink-0">
-                          {s.images?.[0]
-                            ? <img src={s.images[0]} alt={s.name} className="w-full h-full object-cover" />
-                            : <div className={`w-full h-full ${COL_BG[i]} flex items-center justify-center`}><GraduationCap size={14} className="text-white" /></div>}
+                          <img src={schoolCover(s, 160).src} alt="" className="w-full h-full object-cover" />
                         </div>
                         <span className="text-xs font-bold leading-tight">{s.name}</span>
                         <Link
                           to={`/schools/${s.slug || s._id}`}
-                          className="flex items-center gap-1 bg-white/15 hover:bg-white/30 text-white text-[10px] font-semibold px-2.5 py-1 rounded-full transition border border-white/20"
+                          className="flex items-center gap-1 bg-white/15 hover:bg-white/30 text-white text-[10px] font-semibold px-2.5 py-1 rounded-sm transition border border-white/20"
                         >
                           <ExternalLink size={10} /> View School
                         </Link>
@@ -330,12 +325,13 @@ export default function Compare() {
                   <td className="sticky left-0 z-10 px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide whitespace-nowrap border-r border-gray-100 bg-gray-50">
                     Photo
                   </td>
-                  {schools.map((s, i) => (
+                  {schools.map((s) => (
                     <td key={s._id} className="px-4 py-3 text-center">
                       <div className="w-full aspect-video rounded-xl overflow-hidden bg-gray-200 mx-auto max-w-[180px]">
+                        {/* Side-by-side photo comparison: only real photos, never illustrative ones */}
                         {s.images?.[0]
                           ? <img src={s.images[0]} alt={s.name} className="w-full h-full object-cover" />
-                          : <div className={`w-full h-full ${COL_BG[i]} flex items-center justify-center`}><GraduationCap size={22} className="text-white/50" /></div>}
+                          : <div className="w-full h-full flex items-center justify-center p-2 text-[12px] text-gray-500">No photos uploaded yet</div>}
                       </div>
                     </td>
                   ))}
@@ -351,7 +347,7 @@ export default function Compare() {
                   return (
                     <tr key={row.key} className={i % 2 === 0 ? 'bg-white' : 'bg-gray-50/60'}>
                       <td className="sticky left-0 z-10 px-4 py-3.5 font-semibold text-gray-600 text-xs uppercase tracking-wide whitespace-nowrap border-r border-gray-100"
-                        style={{ background: i % 2 === 0 ? '#ffffff' : '#f9fafb' }}>
+                        style={{ background: i % 2 === 0 ? 'var(--color-surface)' : 'var(--color-gray-50)' }}>
                         {row.label}
                       </td>
                       {values.map((value, vi) => (

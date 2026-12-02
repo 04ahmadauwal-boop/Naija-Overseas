@@ -150,7 +150,7 @@ export default function StudentOnboarding() {
     return (
       <div className="min-h-screen bg-green-800 flex flex-col items-center justify-center px-4 text-center">
         <div className="w-14 h-14 border-4 border-green-600 border-t-white rounded-full animate-spin mb-6" />
-        <h2 className="text-xl sm:text-2xl font-extrabold text-white mb-2">Finding your perfect tutors…</h2>
+        <h2 className="text-xl sm:text-2xl font-medium text-white mb-2">Finding your perfect tutors…</h2>
         <p className="text-green-200 text-sm max-w-xs">
           Matching you with verified tutors for{' '}
           <strong className="text-white">{subjects.slice(0, 2).join(' & ')}</strong>
@@ -158,7 +158,7 @@ export default function StudentOnboarding() {
         </p>
         <div className="flex gap-2 mt-8">
           {[0, 1, 2].map(i => (
-            <span key={i} className="w-2 h-2 bg-green-400 rounded-full animate-bounce"
+            <span key={i} className="w-2 h-2 bg-green-400 rounded-full "
               style={{ animationDelay: `${i * 0.15}s` }} />
           ))}
         </div>
@@ -182,7 +182,7 @@ export default function StudentOnboarding() {
         {step === 0 && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 leading-snug">What are you looking for?</h1>
+              <h1 className="text-xl sm:text-2xl font-medium text-gray-900 leading-snug">What are you looking for?</h1>
               <p className="text-sm text-gray-400 mt-1">Select the option that best describes your goal.</p>
             </div>
             <div className="space-y-3">
@@ -198,7 +198,7 @@ export default function StudentOnboarding() {
         {step === 1 && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 leading-snug">Tell us more</h1>
+              <h1 className="text-xl sm:text-2xl font-medium text-gray-900 leading-snug">Tell us more</h1>
               <p className="text-sm text-gray-400 mt-1">Pick your subjects and current level.</p>
             </div>
 
@@ -260,7 +260,7 @@ export default function StudentOnboarding() {
         {step === 2 && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 leading-snug">When are you available?</h1>
+              <h1 className="text-xl sm:text-2xl font-medium text-gray-900 leading-snug">When are you available?</h1>
               <p className="text-sm text-gray-400 mt-1">Select all the times that work for you.</p>
             </div>
             <div className="space-y-2.5">
@@ -294,7 +294,7 @@ export default function StudentOnboarding() {
         {step === 3 && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 leading-snug">You're all set!</h1>
+              <h1 className="text-xl sm:text-2xl font-medium text-gray-900 leading-snug">You're all set!</h1>
               <p className="text-sm text-gray-400 mt-1">Here's a summary before we find your tutors.</p>
             </div>
 
@@ -322,12 +322,12 @@ export default function StudentOnboarding() {
         <div className="mt-6 space-y-3">
           {step < TOTAL_STEPS - 1 ? (
             <button onClick={() => setStep(s => s + 1)} disabled={!canContinue()}
-              className="w-full bg-green-700 hover:bg-green-800 text-white font-bold py-3.5 rounded-2xl text-sm disabled:opacity-30 transition active:scale-[.98]">
+              className="w-full bg-green-700 hover:bg-green-800 text-white font-bold py-3.5 rounded-full text-sm disabled:opacity-30 transition ">
               Continue
             </button>
           ) : (
             <button onClick={handleFinish} disabled={saving}
-              className="w-full bg-green-700 hover:bg-green-800 text-white font-bold py-3.5 rounded-2xl text-sm disabled:opacity-50 transition active:scale-[.98] flex items-center justify-center gap-2">
+              className="w-full bg-green-700 hover:bg-green-800 text-white font-bold py-3.5 rounded-full text-sm disabled:opacity-50 transition flex items-center justify-center gap-2">
               {saving
                 ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Finding tutors…</>
                 : 'Find My Tutors →'}

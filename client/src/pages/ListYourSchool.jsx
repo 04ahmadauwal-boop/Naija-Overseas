@@ -1,9 +1,12 @@
+import PageHero from '../components/PageHero';
+import VideoTile from '../components/VideoTile';
+import { Section, SectionHead, RuledList, Steps, pillPrimary } from '../components/Editorial';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import {
   CheckCircle, ChevronRight, ChevronLeft, School,
   DollarSign, Phone, Upload, Star, Clock, Users,
   Camera, X as XIcon, Zap, Gift, ShieldCheck, BarChart3,
-  SlidersHorizontal, Play, Flag, AlertCircle
+  SlidersHorizontal, Flag, AlertCircle
 } from 'lucide-react';
 import api from '../utils/api';
 import toast from 'react-hot-toast';
@@ -92,6 +95,7 @@ const BENEFITS = [
 ];
 
 export default function ListYourSchool() {
+  const [showTutorial, setShowTutorial] = useState(false);
   const [step, setStep] = useState(0);
   const [form, setForm] = useState(INITIAL);
   const [loading, setLoading] = useState(false);
@@ -251,7 +255,7 @@ export default function ListYourSchool() {
               ? <Flag className="text-blue-600" size={40} />
               : <CheckCircle className="text-green-600" size={40} />}
           </div>
-          <h2 className="text-2xl font-extrabold text-gray-900 mb-2">
+          <h2 className="text-2xl font-medium text-gray-900 mb-2">
             {claimMode ? 'Claim Submitted!' : 'Submitted Successfully!'}
           </h2>
           <p className="text-gray-500 mb-2 leading-relaxed">
@@ -289,132 +293,43 @@ export default function ListYourSchool() {
   return (
     <div className="min-h-screen bg-gray-50">
 
-      {/* ── HERO HEADER ─────────────────────────────────────── */}
-      <div className="relative bg-linear-to-br from-green-800 via-green-700 to-green-900 overflow-hidden">
-        <div className="absolute inset-0 opacity-10"
-          style={{ backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
-        <div className="relative max-w-5xl mx-auto px-4 py-12 md:py-16 text-center">
-          <span className="inline-block bg-white/15 border border-white/25 text-white text-xs font-bold px-3 py-1.5 rounded-full mb-5 tracking-wider uppercase">
-            Free to list · Live in 24–48 hrs
-          </span>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight mb-4 leading-tight">
-            Add Your School/Claim your school in<br className="hidden sm:block" /> <span className="text-orange-200">3 Minutes</span>
-          </h1>
-          <p className="text-green-100 text-base md:text-lg max-w-xl mx-auto mb-8 leading-relaxed">
-            Join 500+ schools reaching 10,000+ parents monthly on Nigeria's smartest school discovery platform.
-          </p>
-          <div className="flex flex-wrap justify-center gap-3">
-            {BENEFITS.map(({ icon: Icon, text }) => (
-              <div key={text} className="flex items-center gap-2 bg-white/10 border border-white/20 backdrop-blur-sm text-white text-xs font-semibold px-3.5 py-2 rounded-full">
-                <Icon size={13} className="text-green-300 shrink-0" />
-                <span>{text}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      <PageHero
+        label="For school owners"
+        title="Add or claim your school in three minutes."
+        intro="Join 500+ schools reaching 10,000+ parents a month on Nigeria's school discovery platform. Listings are reviewed and live within 24–48 hours."
+      >
+        <ul className="mt-8 grid sm:grid-cols-2 gap-x-8 max-w-2xl">
+          {BENEFITS.map(({ text }) => (
+            <li key={text} className="py-2.5 border-b border-gray-900/15 text-[15px] text-gray-800">— {text}</li>
+          ))}
+        </ul>
+      </PageHero>
 
-      {/* ── 6 REASONS ───────────────────────────────────────── */}
-      <section className="py-14 px-4 bg-gray-50 border-b border-gray-100">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-10">
-            <p className="text-green-600 font-semibold text-sm uppercase tracking-wider mb-2">Why list with us?</p>
-            <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight mb-3">
-              6 Reasons to Add Your School on Education Naija &amp; Overseas
-            </h2>
-            <p className="text-gray-500 max-w-xl mx-auto text-sm leading-relaxed">
-              Join hundreds of schools already growing their admissions through Nigeria's most trusted school discovery platform.
-            </p>
-          </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {SIX_REASONS.map(({ icon: Icon, color, title, desc }, i) => (
-              <div key={title}
-                className="bg-white rounded-2xl border border-gray-100 p-6 hover:shadow-md hover:border-gray-200 transition-all group">
-                <div className="flex items-start gap-4">
-                  <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${color} group-hover:scale-110 transition-transform`}>
-                    <Icon size={20} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <span className="text-[11px] font-bold text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">0{i + 1}</span>
-                    </div>
-                    <h3 className="font-bold text-gray-900 text-sm mb-2 leading-snug">{title}</h3>
-                    <p className="text-gray-500 text-xs leading-relaxed">{desc}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* ── WHY LIST WITH US ─────────────────────────────────── */}
+      <Section tone="paper">
+        <SectionHead title="Why list with us" label="For school owners"
+          intro="Join the schools already reaching parents who are actively searching in their state." />
+        <RuledList items={SIX_REASONS} />
+      </Section>
 
-      {/* ── HOW TO ADD YOUR SCHOOL (VIDEO) ──────────────────── */}
-      <section className="py-14 px-4 bg-white border-b border-gray-100">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-10">
-            <p className="text-green-600 font-semibold text-sm uppercase tracking-wider mb-2">Step-by-step guide</p>
-            <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight mb-3">
-              How to Add Your School in 5 Minutes
-            </h2>
-            <p className="text-gray-500 max-w-lg mx-auto text-sm">
-              Watch our quick tutorial and see exactly how easy it is to get your school listed and reaching parents today.
-            </p>
+      {/* ── HOW IT WORKS ─────────────────────────────────────── */}
+      <Section tone="white">
+        <SectionHead title="How it works" label="About five minutes"
+          intro="Three short steps. Our team reviews every listing and publishes it within 24–48 hours." />
+        {TUTORIAL_VIDEO_ID && (
+          <div className="mb-12 max-w-3xl">
+            <VideoTile url={`https://www.youtube.com/watch?v=${TUTORIAL_VIDEO_ID}`} title="How to list your school" onPlay={() => setShowTutorial(true)} playing={showTutorial} />
           </div>
+        )}
+        <Steps items={[
+          { title: 'Fill in school info', desc: 'Your school name, location, type and a short description.' },
+          { title: 'Add fees and facilities', desc: 'Tuition, boarding fees, curriculum and the facilities you offer.' },
+          { title: 'Submit and go live', desc: 'Add contact details and submit. We review and publish within 24–48 hours.' },
+        ]} />
+        <a href="#list-form" className={`mt-12 ${pillPrimary}`}>Start your listing</a>
+      </Section>
 
-          <div className="relative max-w-3xl mx-auto rounded-2xl overflow-hidden shadow-2xl bg-gray-900"
-            style={{ aspectRatio: '16/9' }}>
-            {TUTORIAL_VIDEO_ID ? (
-              <iframe
-                src={`https://www.youtube.com/embed/${TUTORIAL_VIDEO_ID}?rel=0&modestbranding=1`}
-                title="How to add your school on Education Education Naija & Overseas"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                className="absolute inset-0 w-full h-full"
-              />
-            ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-linear-to-br from-green-900 via-green-800 to-gray-900">
-                <div className="absolute inset-0 opacity-10"
-                  style={{ backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)', backgroundSize: '28px 28px' }} />
-                <div className="relative flex flex-col items-center gap-4 text-center px-6">
-                  <div className="w-20 h-20 bg-white/15 backdrop-blur-sm rounded-full flex items-center justify-center border-2 border-white/30 shadow-2xl">
-                    <Play size={32} className="text-white ml-1.5" fill="white" />
-                  </div>
-                  <div>
-                    <p className="text-white font-extrabold text-lg mb-1">Tutorial Video</p>
-                    <p className="text-white/60 text-sm">
-                      Coming soon — a step-by-step walkthrough<br className="hidden sm:block" /> of how to list your school in under 5 minutes.
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-4 py-2 text-white/70 text-xs font-medium">
-                    <span className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" />
-                    Video will be added here shortly
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8">
-            {[
-              { step: '1', title: 'Fill School Info', desc: 'Enter your school name, location, type, and description.' },
-              { step: '2', title: 'Add Fees & Facilities', desc: 'Share your tuition, boarding fees, curriculum and facilities.' },
-              { step: '3', title: 'Submit & Go Live', desc: 'Add contact details and submit. We review and publish within 24–48 hrs.' },
-            ].map(({ step, title, desc }) => (
-              <div key={step} className="flex gap-3 items-start p-4 bg-gray-50 rounded-2xl border border-gray-100">
-                <div className="w-8 h-8 bg-green-700 text-white rounded-full flex items-center justify-center font-extrabold text-sm shrink-0">
-                  {step}
-                </div>
-                <div>
-                  <p className="font-bold text-gray-900 text-sm">{title}</p>
-                  <p className="text-gray-500 text-xs mt-0.5 leading-relaxed">{desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <div className="max-w-3xl mx-auto px-4 py-10">
+      <div id="list-form" className="max-w-3xl mx-auto px-4 py-14 scroll-mt-24">
 
         {/* ── CLAIM MODE BANNER ───────────────────────────────── */}
         {claimMode && claimedSchool && (
@@ -472,7 +387,7 @@ export default function ListYourSchool() {
                   {claimMode ? <Flag size={20} className="text-blue-600" /> : <School size={20} className="text-green-700" />}
                 </div>
                 <div>
-                  <h2 className="font-bold text-gray-900 text-lg">
+                  <h2 className="font-medium text-gray-900 text-lg">
                     {claimMode ? 'Claim Your School' : 'School Information'}
                   </h2>
                   <p className="text-gray-400 text-sm">
@@ -497,7 +412,7 @@ export default function ListYourSchool() {
                     className={inp + (claimMode ? ' border-blue-200 focus:ring-blue-400' : '')}
                     placeholder={claimMode ? form.name : 'e.g. Kings College Lagos'}
                     readOnly={claimMode}
-                    style={claimMode ? { backgroundColor: '#f8faff', cursor: 'default' } : {}}
+                    style={claimMode ? { backgroundColor: 'var(--color-gray-50)', cursor: 'default' } : {}}
                   />
                   {searchLoading && !claimMode && (
                     <span className="absolute right-3 top-3.5 w-4 h-4 border-2 border-gray-200 border-t-green-500 rounded-full animate-spin" />
@@ -536,7 +451,7 @@ export default function ListYourSchool() {
                                 {s.type ? ` · ${s.type}` : ''}
                               </p>
                             </div>
-                            <span className="shrink-0 text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">
+                            <span className="shrink-0 text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-sm">
                               Claim
                             </span>
                           </button>
@@ -606,11 +521,11 @@ export default function ListYourSchool() {
           {step === 1 && (
             <div className="space-y-6">
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
+                <div className="w-10 h-10 border border-gray-900/15 rounded-xl flex items-center justify-center">
                   <DollarSign size={20} className="text-blue-700" />
                 </div>
                 <div>
-                  <h2 className="font-bold text-gray-900 text-lg">Fees &amp; Facilities</h2>
+                  <h2 className="font-medium text-gray-900 text-lg">Fees &amp; Facilities</h2>
                   <p className="text-gray-400 text-sm">Help parents plan ahead with transparent fees</p>
                 </div>
               </div>
@@ -653,14 +568,13 @@ export default function ListYourSchool() {
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-3">Facilities &amp; Amenities</label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {FACILITIES_OPTIONS.map(({ label, icon }) => (
+                  {FACILITIES_OPTIONS.map(({ label }) => (
                     <button key={label} type="button" onClick={() => toggleArr('facilities', label)}
                       className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-sm transition ${
                         form.facilities.includes(label)
                           ? 'bg-green-50 border-green-500 text-green-800 font-medium'
                           : 'border-gray-200 text-gray-600 hover:border-gray-300 bg-white'
                       }`}>
-                      <span>{icon}</span>
                       <span className="truncate">{label}</span>
                       {form.facilities.includes(label) && <CheckCircle size={13} className="text-green-600 ml-auto shrink-0" />}
                     </button>
@@ -712,11 +626,11 @@ export default function ListYourSchool() {
           {step === 2 && (
             <div className="space-y-5">
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 bg-purple-100 rounded-xl flex items-center justify-center">
+                <div className="w-10 h-10 border border-gray-900/15 rounded-xl flex items-center justify-center">
                   <Phone size={20} className="text-purple-700" />
                 </div>
                 <div>
-                  <h2 className="font-bold text-gray-900 text-lg">Contact &amp; Review</h2>
+                  <h2 className="font-medium text-gray-900 text-lg">Contact &amp; Review</h2>
                   <p className="text-gray-400 text-sm">How can parents reach your school?</p>
                 </div>
               </div>

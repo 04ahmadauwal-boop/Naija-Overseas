@@ -1,46 +1,46 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, Phone, MapPin, ArrowRight } from 'lucide-react';
-import Logo from './Logo';
+import { ArrowRight } from 'lucide-react';
 import api from '../utils/api';
 import toast from 'react-hot-toast';
 
 const COLS = [
   {
-    heading: 'Platform',
+    heading: 'Schools',
     links: [
-      ['/', 'Find Schools'],
-      ['/compare', 'Compare Schools'],
-      ['/find-tutoring', 'Find a Tutor'],
-      ['/videos', 'Watch Reviews'],
-      ['/list-your-school', 'List Your School'],
-      ['/reviews', 'Parent Reviews'],
+      ['/', 'Find a school'],
+      ['/schools', 'All schools'],
+      ['/compare', 'Compare schools'],
+      ['/reviews', 'Parent reviews'],
+      ['/videos', 'Video reviews'],
+      ['/list-your-school', 'List your school'],
+    ],
+  },
+  {
+    heading: 'Study abroad',
+    links: [
+      ['/study-abroad/united-kingdom', 'United Kingdom'],
+      ['/study-abroad/canada', 'Canada'],
+      ['/study-abroad/united-states', 'United States'],
+      ['/study-abroad/australia', 'Australia'],
+      ['/study-abroad/germany', 'Germany'],
+      ['/study-abroad', 'All destinations'],
     ],
   },
   {
     heading: 'Company',
     links: [
-      ['/about', 'About Us'],
-      ['/contact', 'Contact Us'],
-      ['/blog', 'Blog & Resources'],
-      ['/become-a-tutor', 'Become a Tutor'],
-      ['/register', 'Sign Up Free'],
-    ],
-  },
-  {
-    heading: 'Study Abroad',
-    links: [
-      ['/study-abroad/uk', 'United Kingdom'],
-      ['/study-abroad/canada', 'Canada'],
-      ['/study-abroad/usa', 'United States'],
-      ['/study-abroad/australia', 'Australia'],
-      ['/study-abroad/germany', 'Germany'],
+      ['/about', 'About us'],
+      ['/blog', 'Journal'],
+      ['/find-tutoring', 'Find a tutor'],
+      ['/become-a-tutor', 'Become a tutor'],
+      ['/contact', 'Contact'],
     ],
   },
 ];
 
 export default function Footer() {
-  const [email, setEmail]         = useState('');
+  const [email, setEmail] = useState('');
   const [subLoading, setSubLoading] = useState(false);
 
   const handleNewsletter = async (e) => {
@@ -49,7 +49,7 @@ export default function Footer() {
     setSubLoading(true);
     try {
       await api.post('/contact', { name: 'Newsletter', email, message: 'Newsletter subscription request', subject: 'Newsletter Signup' });
-      toast.success('Subscribed! Welcome to Education Naija & Overseas.');
+      toast.success('Subscribed. Welcome to Education Naija & Overseas.');
       setEmail('');
     } catch {
       toast.error('Could not subscribe. Please try again.');
@@ -59,100 +59,82 @@ export default function Footer() {
   };
 
   return (
-    <footer className="bg-gray-950">
-      {/* Top accent */}
-      <div className="h-px bg-linear-to-r from-transparent via-green-600/50 to-transparent" />
+    <footer className="bg-yellow-400 text-gray-900">
+      <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Statement + contact */}
+        <div className="grid lg:grid-cols-12 gap-10 pt-14 pb-12 lg:pt-20 lg:pb-16 border-b border-gray-900">
+          <div className="lg:col-span-7">
+            <p className="font-display text-[2rem] sm:text-[2.6rem] lg:text-[3.25rem] leading-[1.02] tracking-tight text-gray-900 max-w-[16ch]">
+              Choosing a school is a big decision. Talk it through with us.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-[15px]">
+              <a href="https://wa.me/2347065896598" target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4 decoration-1 hover:decoration-2">
+                WhatsApp a counsellor
+              </a>
+              <a href="mailto:info@visiteno.com" className="underline underline-offset-4 decoration-1 hover:decoration-2">info@visiteno.com</a>
+              <Link to="/contact" className="underline underline-offset-4 decoration-1 hover:decoration-2">Visit or write to us</Link>
+            </div>
+          </div>
 
-        {/* Main content */}
-        <div className="py-8 sm:py-12 md:py-16">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-10">
-
-            {/* Brand + newsletter — spans 2 cols on lg */}
-            <div className="lg:col-span-2">
-              {/* Logo */}
-              <div className="mb-4">
-                <Logo variant="dark" />
-              </div>
-              <p className="text-gray-600 text-[13px] leading-relaxed mb-4 max-w-xs">
-                West Africa's school discovery and international admissions platform — serving families across Nigeria, Ghana, The Gambia and Cameroon.
-              </p>
-              {/* Newsletter */}
-              <form onSubmit={handleNewsletter} className="flex gap-2 max-w-xs">
+          <div className="lg:col-span-4 lg:col-start-9">
+            <h2 className="font-sans text-[12px] font-semibold uppercase tracking-[0.16em] mb-3">The monthly letter</h2>
+            <p className="text-[15px] text-gray-900/80 mb-5 max-w-sm">
+              Admission windows, fee changes and scholarship deadlines for Nigerian and overseas schools. Once a month.
+            </p>
+            <form onSubmit={handleNewsletter} className="flex items-end gap-3 max-w-sm">
+              <label className="flex-1 min-w-0">
+                <span className="sr-only">Email address</span>
                 <input
                   type="email" required value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Your email address"
-                  className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-gray-900 text-white placeholder-gray-600 text-[13px] focus:outline-none focus:ring-1 focus:ring-green-500 border border-gray-800"
+                  className="w-full bg-transparent border-0 border-b border-gray-900 rounded-none px-0 py-2.5 text-[16px] text-gray-900 placeholder-gray-900/55 focus:border-b-2 focus:shadow-none"
                 />
-                <button type="submit" disabled={subLoading}
-                  className="bg-green-600 text-white px-3.5 py-2.5 rounded-xl hover:bg-green-500 transition shrink-0">
-                  <ArrowRight size={15} />
-                </button>
-              </form>
-              <p className="text-gray-700 text-[11px] mt-1.5">No spam. Unsubscribe any time.</p>
-            </div>
-
-            {/* Link columns — 3-col compact grid on mobile, individual cols on lg */}
-            <div className="col-span-1 md:col-span-1 lg:col-span-3">
-              <div className="grid grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
-                {COLS.map(({ heading, links }) => (
-                  <div key={heading}>
-                    <h4 className="text-white font-bold text-[10px] sm:text-[11px] uppercase tracking-widest mb-2.5 sm:mb-4">{heading}</h4>
-                    <ul className="space-y-1.5 sm:space-y-2.5">
-                      {links.map(([to, label]) => (
-                        <li key={label}>
-                          <Link to={to} className="text-gray-600 hover:text-white text-[11px] sm:text-[13px] transition leading-tight block">
-                            {label}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </div>
-
+              </label>
+              <button type="submit" disabled={subLoading} aria-label="Subscribe"
+                className="w-11 h-11 shrink-0 rounded-full bg-gray-900 text-yellow-400 flex items-center justify-center hover:bg-green-700 hover:text-white transition-colors">
+                <ArrowRight size={18} />
+              </button>
+            </form>
           </div>
+        </div>
+
+        {/* Link columns */}
+        <div className="grid grid-cols-2 md:grid-cols-12 gap-x-6 gap-y-10 py-12">
+          <div className="col-span-2 md:col-span-3">
+            <p className="font-display text-[1.375rem] leading-tight font-semibold">
+              Naija <span className="italic font-normal">&amp;</span> Overseas
+            </p>
+            <p className="mt-2 text-[14px] text-gray-900/75 max-w-[30ch]">
+              School discovery and international admissions for families in Nigeria, Ghana, The Gambia and Cameroon.
+            </p>
+          </div>
+          {COLS.map(({ heading, links }) => (
+            <nav key={heading} aria-label={heading} className="md:col-span-3">
+              <h2 className="font-sans text-[12px] font-semibold uppercase tracking-[0.16em] mb-4">{heading}</h2>
+              <ul className="space-y-1">
+                {links.map(([to, label]) => (
+                  <li key={label}>
+                    <Link to={to} className="inline-block py-1 text-[15px] hover:underline underline-offset-4">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
         </div>
 
         {/* Bottom bar */}
-        <div className="border-t border-gray-900 py-4 sm:py-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-
-            {/* Contact */}
-            <div className="flex flex-wrap gap-3 sm:gap-5 text-[11px] text-gray-600">
-              <a href="mailto:info@visiteno.com" className="flex items-center gap-1.5 hover:text-gray-400 transition">
-                <Mail size={11} className="shrink-0" />
-                <span>info@visiteno.com</span>
-              </a>
-              <a href="tel:+2348000000000" className="flex items-center gap-1.5 hover:text-gray-400 transition">
-                <Phone size={11} className="shrink-0" />
-                <span className="hidden sm:inline">+234 800 000 0000</span>
-                <span className="sm:hidden">Call Us</span>
-              </a>
-              <span className="hidden md:flex items-center gap-1.5">
-                <MapPin size={11} className="shrink-0" />
-                Lagos, Nigeria · Ghana · Gambia · Cameroon
-              </span>
-            </div>
-
-            {/* Copyright + legal */}
-            <div className="flex items-center gap-4 flex-wrap">
-              <p className="text-gray-700 text-[11px] whitespace-nowrap">
-                &copy; {new Date().getFullYear()} Education Naija &amp; Overseas
-              </p>
-              <div className="flex gap-3 text-[11px] text-gray-700">
-                <a href="#" className="hover:text-gray-400 transition">Privacy</a>
-                <a href="#" className="hover:text-gray-400 transition">Terms</a>
-                <a href="#" className="hover:text-gray-400 transition">Cookies</a>
-              </div>
-            </div>
-
+        <div className="border-t border-gray-900/25 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13px]">
+          <p>&copy; {new Date().getFullYear()} Education Naija &amp; Overseas. Lagos, Nigeria.</p>
+          <div className="flex gap-5">
+            <a href="#" className="hover:underline underline-offset-4">Privacy</a>
+            <a href="#" className="hover:underline underline-offset-4">Terms</a>
+            <a href="#" className="hover:underline underline-offset-4">Cookies</a>
           </div>
         </div>
-
       </div>
     </footer>
   );

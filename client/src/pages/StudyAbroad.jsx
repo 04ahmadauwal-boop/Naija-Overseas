@@ -4,9 +4,11 @@ import {
   Globe, BookOpen, Plane, FileText, CheckCircle, Star,
   Clock, X, ArrowRight, ChevronLeft, ChevronRight,
   Users, Award, Shield, Zap, Phone, Mail,
-  GraduationCap, MapPin, TrendingUp, Heart, ChevronDown
+  GraduationCap, MapPin, TrendingUp, Heart, ArrowUpRight
 } from 'lucide-react';
 import api from '../utils/api';
+import { ConsultAside, ConsultMobileHeader, ConsultSteps } from '../components/ConsultModalParts';
+import { Section, SectionHead, RuledList, NumberRow, Steps, Quotes, FAQBlock, pillPrimary, pillMarigold, textLink } from '../components/Editorial';
 import toast from 'react-hot-toast';
 import { initializePaystack } from '../utils/paystack';
 
@@ -74,14 +76,14 @@ const HERO_SLIDES = [
 ];
 
 const DESTINATIONS = [
-  { slug: 'united-kingdom', code: 'gb', country: 'United Kingdom', unis: '130+', highlight: 'Top-ranked universities', image: 'https://images.unsplash.com/photo-1529516548873-9ce57c8f155e?auto=format&fit=crop&w=800&q=80' },
+  { slug: 'united-kingdom', code: 'gb', country: 'United Kingdom', unis: '130+', highlight: 'Top-ranked universities', image: 'https://images.unsplash.com/photo-1612563958093-2c3bcfbd8760?auto=format&fit=crop&w=800&q=80' },
   { slug: 'canada', code: 'ca', country: 'Canada', unis: '100+', highlight: 'Post-study work visa & PR', image: 'https://images.unsplash.com/photo-1503614472-8c93d56e92ce?auto=format&fit=crop&w=800&q=80' },
   { slug: 'united-states', code: 'us', country: 'United States', unis: '4,000+', highlight: 'Ivy League institutions', image: 'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=800&q=80' },
   { slug: 'australia', code: 'au', country: 'Australia', unis: '40+', highlight: 'Fast student visa', image: 'https://images.unsplash.com/photo-1523482580672-f109ba8cb9be?auto=format&fit=crop&w=800&q=80' },
   { slug: 'germany', code: 'de', country: 'Germany', unis: '380+', highlight: 'Tuition-free options', image: 'https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=800&q=80' },
-  { slug: 'ireland', code: 'ie', country: 'Ireland', unis: '30+', highlight: 'English-speaking EU', image: 'https://images.unsplash.com/photo-1548681528-6a5c45b66b42?auto=format&fit=crop&w=800&q=80' },
+  { slug: 'ireland', code: 'ie', country: 'Ireland', unis: '30+', highlight: 'English-speaking EU', image: 'https://images.unsplash.com/photo-1530608031805-8e170c1b793a?auto=format&fit=crop&w=800&q=80' },
   { slug: 'netherlands', code: 'nl', country: 'Netherlands', unis: '50+', highlight: '2,200+ English programs', image: 'https://images.unsplash.com/photo-1512470876302-972faa2aa9a4?auto=format&fit=crop&w=800&q=80' },
-  { slug: 'new-zealand', code: 'nz', country: 'New Zealand', unis: '25+', highlight: 'Safe & welcoming', image: 'https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=800&q=80' },
+  { slug: 'new-zealand', code: 'nz', country: 'New Zealand', unis: '25+', highlight: 'Safe & welcoming', image: 'https://images.unsplash.com/photo-1595125989588-36d745a2a828?auto=format&fit=crop&w=800&q=80' },
 ];
 
 const SERVICES = [
@@ -151,37 +153,12 @@ const PROCESS_STEPS = [
   { icon: Plane, title: 'Visa & Departure', desc: 'Once you receive your offer letter, we guide you through the visa application, pre-departure briefing, and provide support throughout your first semester.', time: 'Ongoing', badge: '04' },
 ];
 
-function FAQItem({ q, a }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className={`rounded-xl border transition-all duration-200 overflow-hidden ${open ? 'border-green-700/50 bg-green-950/20' : 'border-gray-800 bg-gray-900/60 hover:border-gray-700'}`}>
-      <button
-        onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4 text-left gap-4"
-      >
-        <span className="font-semibold text-white text-[12px] sm:text-[15px] leading-snug pr-2"
-          style={{ fontFamily: "'Poppins', 'Georgia', sans-serif" }}>
-          {q}
-        </span>
-        <div className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 ${open ? 'bg-green-600 text-white rotate-180' : 'bg-gray-800 text-gray-500'}`}>
-          <ChevronDown size={13} />
-        </div>
-      </button>
-      {open && (
-        <div className="px-4 pb-4 sm:px-5 sm:pb-5 text-gray-400 text-[11px] sm:text-sm leading-relaxed border-t border-white/5 pt-3">
-          {a}
-        </div>
-      )}
-    </div>
-  );
-}
-
 /* ─── MAIN COMPONENT ────────────────────────────────────────── */
 
 export default function StudyAbroad() {
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [, setProgress] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -373,134 +350,95 @@ export default function StudyAbroad() {
     <div className="overflow-x-hidden">
 
       {/* ══════════════════════════════════════════════════════════
-          SECTION 1 — HERO SLIDER
+          SECTION 1 — HERO (country switcher)
       ══════════════════════════════════════════════════════════ */}
       <section
-        className="relative flex flex-col overflow-hidden"
+        className="bg-paper border-b border-gray-900/10"
         onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}>
+        onMouseLeave={() => setPaused(false)}
+        onFocus={() => setPaused(true)}>
+        <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-12 sm:pt-16 lg:pt-20 pb-10 grid lg:grid-cols-12 gap-x-12 gap-y-12 items-end">
+          <div className="lg:col-span-7">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-gray-600 mb-5">Study abroad</p>
+            <h1 className="font-display font-light text-[2.75rem] sm:text-[4rem] lg:text-[5.25rem] leading-[0.95] tracking-[-0.04em] text-gray-900">
+              Study in <span className="italic">{current.country}</span>
+            </h1>
+            <p className="mt-6 text-[17px] sm:text-[19px] leading-relaxed text-gray-700 max-w-[54ch]">{current.tagline}</p>
+            <p className="mt-3 text-[15px] leading-relaxed text-gray-600 max-w-[54ch]">{current.subtitle}</p>
 
-        {/* Slides */}
-        {HERO_SLIDES.map((s, i) => (
-          <div key={i}
-            className={`absolute inset-0 transition-opacity duration-1000 ${i === slide ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}>
-            <div className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-              style={{ backgroundImage: `url('${s.bg}')` }} />
-            <div className={`absolute inset-0 bg-linear-to-r ${s.accent} to-black/30`} />
-            <div className="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-black/20" />
-          </div>
-        ))}
+            <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-gray-800">
+              {current.stats.map((stat) => (
+                <li key={stat} className="pl-4 border-l-2 border-yellow-400">{stat}</li>
+              ))}
+            </ul>
 
-        {/* Content */}
-        <div className="relative z-20">
-          <div className="max-w-7xl mx-auto px-6 pt-14 pb-6 sm:pt-16 sm:pb-8 md:pt-20 md:pb-12 w-full grid lg:grid-cols-2 gap-12 items-center">
-            {/* LEFT: Country info */}
-            <div>
-              <h1 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-extrabold text-white leading-[1.06] mb-5 drop-shadow-lg">
-                Study in<br />
-                <span className="text-green-400">{current.country}</span>
-              </h1>
-
-              <p className="text-white/80 text-base md:text-lg mb-5 leading-relaxed max-w-xl">
-                {current.tagline}
-              </p>
-              <p className="text-white/60 text-sm mb-8 leading-relaxed max-w-lg">{current.subtitle}</p>
-
-              {/* Stats chips */}
-              <div className="flex flex-wrap gap-2 mb-8">
-                {current.stats.map((stat) => (
-                  <span key={stat} className="flex items-center gap-1.5 bg-white/15 backdrop-blur-sm border border-white/20 text-white text-xs font-semibold px-3 py-1.5 rounded-full">
-                    <CheckCircle size={11} className="text-green-400" /> {stat}
-                  </span>
-                ))}
-                {/* <span className="flex items-center gap-1.5 bg-white/15 backdrop-blur-sm border border-white/20 text-white text-xs font-semibold px-3 py-1.5 rounded-full">
-                  <Clock size={11} className="text-yellow-400" /> Intakes: {current.intakes}
-                </span> */}
-              </div>
-
-              <div className="flex flex-wrap gap-4">
-                <button onClick={() => setShowForm(true)}
-                  className="flex items-center gap-2 bg-green-600 text-white font-bold px-8 py-4 rounded-xl hover:bg-green-700 transition shadow-lg text-sm">
-                  Apply for {current.country} <ArrowRight size={16} />
-                </button>
-                <a href="#destinations"
-                  className="flex items-center gap-2 border border-white/30 text-white font-semibold px-8 py-4 rounded-xl hover:bg-white/10 transition text-sm">
-                  All Destinations
-                </a>
-              </div>
-
-              <p className="text-white/30 text-xs mt-4">Consultation fee: ₦10,000</p>
+            <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
+              <button type="button" onClick={() => setShowForm(true)}
+                className="inline-flex items-center gap-2 h-12 px-6 rounded-full bg-gray-900 text-white text-[15px] font-semibold hover:bg-green-700 transition-colors">
+                Apply for {current.country} <ArrowRight size={16} aria-hidden="true" />
+              </button>
+              <a href="#destinations" className="min-h-11 inline-flex items-center text-[15px] font-semibold text-gray-900 underline underline-offset-4 decoration-gray-400 hover:decoration-gray-900">
+                All destinations
+              </a>
+              <span className="text-[14px] text-gray-600">Consultation fee: ₦10,000</span>
             </div>
+          </div>
 
-            {/* RIGHT: Universities card */}
-            <div className="hidden lg:block">
-              <div className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-7 shadow-2xl">
-                <p className="text-xs uppercase tracking-[0.2em] text-green-300 font-bold mb-5">
-                  Top Universities in {current.country}
-                </p>
-                <div className="space-y-1.5">
-                  {current.universities.map(({ name, rank }, i) => (
-                    <div key={name} className="flex items-center gap-4 bg-white/10 rounded-xl px-3 py-2">
-                      <div className="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center text-white font-extrabold text-xs shrink-0">
-                        {i + 1}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-white font-semibold text-sm truncate">{name}</p>
-                        <p className="text-green-300 text-xs">{rank}</p>
-                      </div>
-                      <CheckCircle size={14} className="text-green-400 shrink-0" />
-                    </div>
-                  ))}
-                </div>
-                <button onClick={() => setShowForm(true)}
-                  className="w-full mt-5 bg-green-600 hover:bg-green-700 text-white font-bold py-3.5 rounded-xl text-sm transition flex items-center justify-center gap-2">
-                  Book Consultation <ArrowRight size={15} />
-                </button>
-              </div>
+          <div className="lg:col-span-5 relative">
+            <div className="absolute -bottom-5 -right-5 sm:-bottom-7 sm:-right-7 w-3/4 h-3/4 bg-yellow-400" aria-hidden="true" />
+            <div className="relative w-full aspect-[4/3] bg-gray-200 overflow-hidden">
+              {HERO_SLIDES.map((s, i) => (
+                <img
+                  key={s.country}
+                  src={s.bg.replace('w=1920', 'w=1100')}
+                  alt={i === slide ? `Campus scene in ${s.country}` : ''}
+                  aria-hidden={i !== slide}
+                  width="1100" height="825"
+                  className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${i === slide ? 'opacity-100' : 'opacity-0'}`}
+                />
+              ))}
             </div>
           </div>
         </div>
 
-        {/* Slide controls */}
-        <div className="relative z-20 max-w-7xl mx-auto px-6 pb-10 w-full flex items-center justify-between">
-          {/* Dots + progress */}
-          <div className="flex items-center gap-4">
-            {HERO_SLIDES.map((s, i) => (
-              <button key={i} onClick={() => goTo(i)}
-                className={`relative h-1 rounded-full overflow-hidden transition-all ${i === slide ? 'w-16 bg-white/30' : 'w-8 bg-white/20 hover:bg-white/40'}`}>
-                {i === slide && (
-                  <div className="absolute inset-y-0 left-0 bg-green-400 rounded-full"
-                    style={{ width: `${progress}%`, transition: 'width 0.05s linear' }} />
-                )}
-              </button>
-            ))}
-            <span className="text-white/50 text-xs ml-2">{slide + 1} / {HERO_SLIDES.length}</span>
+        {/* Top universities + controls */}
+        <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pb-6 grid lg:grid-cols-12 gap-x-12 gap-y-6">
+          <div className="lg:col-span-7">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-gray-600 mb-2">Top universities in {current.country}</p>
+            <ol className="grid sm:grid-cols-2 gap-x-8">
+              {current.universities.map(({ name, rank }, i) => (
+                <li key={name} className="flex items-baseline gap-3 py-2.5 border-t border-gray-900/15">
+                  <span className="font-display text-[1.1rem] text-gray-500 tabular-nums w-5 shrink-0">{i + 1}</span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[15px] font-medium text-gray-900 truncate">{name}</span>
+                    <span className="block text-[13px] text-gray-600">{rank}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
           </div>
-
-          {/* Arrows */}
-          <div className="flex items-center gap-2">
-            <button onClick={prev}
-              className="w-10 h-10 flex items-center justify-center rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-white hover:bg-white/25 transition">
+          <div className="lg:col-span-5 flex items-end justify-end gap-2">
+            <span className="mr-auto lg:mr-3 text-[14px] text-gray-600 tabular-nums self-center">{slide + 1} / {HERO_SLIDES.length}</span>
+            <button type="button" onClick={prev} aria-label="Previous country"
+              className="w-11 h-11 flex items-center justify-center rounded-full border border-gray-900 text-gray-900 hover:bg-gray-900 hover:text-white transition-colors">
               <ChevronLeft size={18} />
             </button>
-            <button onClick={next}
-              className="w-10 h-10 flex items-center justify-center rounded-full bg-green-600 text-white hover:bg-green-700 transition">
+            <button type="button" onClick={next} aria-label="Next country"
+              className="w-11 h-11 flex items-center justify-center rounded-full bg-gray-900 text-white hover:bg-green-700 transition-colors">
               <ChevronRight size={18} />
             </button>
           </div>
         </div>
 
-        {/* Country switcher tabs */}
-        <div className="relative z-20 bg-black/40 backdrop-blur-md border-t border-white/10">
-          <div className="max-w-7xl mx-auto px-6 flex">
+        {/* Country switcher */}
+        <div className="border-t border-gray-900/15">
+          <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 flex overflow-x-auto" role="tablist" aria-label="Destinations">
             {HERO_SLIDES.map((s, i) => (
-              <button key={i} onClick={() => goTo(i)}
-                className={`flex items-center gap-2 px-6 py-4 text-sm font-semibold transition-all border-b-2 ${
-                  i === slide
-                    ? 'border-green-400 text-white'
-                    : 'border-transparent text-white/50 hover:text-white/80'
+              <button key={s.country} type="button" role="tab" aria-selected={i === slide} onClick={() => goTo(i)}
+                className={`shrink-0 flex items-center gap-2 px-4 min-h-12 text-[14px] font-medium border-b-2 -mb-px transition-colors ${
+                  i === slide ? 'border-gray-900 text-gray-900' : 'border-transparent text-gray-600 hover:text-gray-900'
                 }`}>
-                <FlagImg code={s.code} w={40} className="h-4 rounded-sm" />
+                <FlagImg code={s.code} w={40} className="h-3.5" />
                 <span className="hidden sm:inline">{s.country}</span>
               </button>
             ))}
@@ -509,457 +447,226 @@ export default function StudyAbroad() {
       </section>
 
       {/* ══════════════════════════════════════════════════════════
-          SECTION 2 — STATS STRIP
+          SECTION 2 — NUMBERS
       ══════════════════════════════════════════════════════════ */}
-      <section className="bg-green-900 text-white">
-        <div className="max-w-5xl mx-auto px-4 py-8 grid grid-cols-2 md:grid-cols-4 divide-x divide-green-800">
+      <section className="bg-white">
+        <dl className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 py-12 grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-8">
           {[
-            ['100+', 'Students Successfully Placed'],
-            ['95%', 'Visa Approval Rate'],
-            ['50+', 'Partner Universities'],
-            ['8', 'Countries Covered'],
+            ['100+', 'Students successfully placed'],
+            ['95%', 'Visa approval rate'],
+            ['50+', 'Partner universities'],
+            ['8', 'Countries covered'],
           ].map(([n, l]) => (
-            <div key={l} className="text-center px-6 py-2">
-              <div className="text-3xl font-extrabold text-green-300 mb-1">{n}</div>
-              <div className="text-xs text-green-400 font-medium">{l}</div>
+            <div key={l} className="pt-4 border-t border-gray-900 flex flex-col-reverse">
+              <dt className="mt-2 text-[15px] text-gray-700">{l}</dt>
+              <dd className="font-display font-light text-[2.75rem] sm:text-[3.5rem] leading-none tracking-[-0.03em] text-gray-900 tabular-nums">{n}</dd>
             </div>
           ))}
-        </div>
+        </dl>
       </section>
 
       {/* ══════════════════════════════════════════════════════════
           SECTION 3 — ABOUT OUR SERVICE
       ══════════════════════════════════════════════════════════ */}
-      <section className="py-20 px-4 bg-white">
-        <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-14 items-center">
-          <div>
-            <div className="inline-block bg-green-50 text-green-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4">
-              About Our Study Abroad Service
-            </div>
-            <h2 className="text-xl sm:text-2xl md:text-4xl font-extrabold text-gray-900 mb-5 leading-tight">
-              Nigeria's Most Trusted International Admissions Team
+      <Section tone="paper">
+        <div className="grid lg:grid-cols-12 gap-x-12 gap-y-12">
+          <div className="lg:col-span-6">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-gray-600 mb-5">About our study abroad service</p>
+            <h2 className="font-display font-light text-[2.2rem] sm:text-[2.8rem] leading-[1.02] tracking-[-0.03em] text-gray-900 max-w-[18ch]">
+              An admissions team that knows the Nigerian route abroad.
             </h2>
-            <div className="space-y-4 text-gray-500 text-sm leading-relaxed">
+            <div className="mt-6 space-y-4 text-[17px] leading-relaxed text-gray-700 max-w-[58ch]">
               <p>
-                Education Naija &amp; Overseas is West Africa's leading educational consultancy, helping Nigerian students achieve their dream of studying at world-class universities across the United Kingdom, Canada, United States, Australia, Germany, Ireland, Netherlands, and New Zealand.
+                We help Nigerian students apply to universities in the United Kingdom, Canada, the United States, Australia, Germany, Ireland, the Netherlands and New Zealand.
               </p>
               <p>
-                Since our founding, we have placed over <strong className="text-gray-800">2,000 students</strong> in top international universities, with a <strong className="text-gray-800">95% visa success rate</strong> — the highest among Nigerian consultancies. Our team of certified admissions counsellors has direct relationships with over 50 partner universities worldwide.
-              </p>
-              <p>
-                We believe that every talented Nigerian student deserves access to the best education the world has to offer. Our job is to remove every obstacle standing between you and your dream university.
+                Our counsellors handle the parts families find hardest — choosing realistic universities, writing the personal statement, proving funds and preparing for the visa interview.
               </p>
             </div>
-            <div className="grid grid-cols-2 gap-4 mt-8">
-              {[
-                'British Council Registered',
-                'ICEF Trained Agents',
-                'Official Uni Partners',
-                'CISI Certified Advisors',
-              ].map((text) => (
-                <div key={text} className="flex items-center gap-2 text-sm text-gray-700 font-medium">
-                  <CheckCircle size={16} className="text-green-600 shrink-0" /> {text}
-                </div>
+            <ul className="mt-8 grid sm:grid-cols-2 gap-x-8 max-w-xl">
+              {['British Council registered', 'ICEF trained agents', 'Official university partners', 'CISI certified advisors'].map((t) => (
+                <li key={t} className="py-2.5 border-t border-gray-900/15 text-[15px] text-gray-800">{t}</li>
               ))}
-            </div>
-            <button onClick={() => setShowForm(true)}
-              className="mt-8 flex items-center gap-2 bg-green-700 text-white font-bold px-8 py-4 rounded-xl hover:bg-green-800 transition">
-              Book Consultation <ArrowRight size={16} />
+            </ul>
+            <button type="button" onClick={() => setShowForm(true)} className={`mt-9 ${pillPrimary}`}>
+              Book a consultation <ArrowRight size={16} aria-hidden="true" />
             </button>
           </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            {[
-              { n: '100+', l: 'Students Placed', color: 'bg-green-700' },
-              { n: '95%', l: 'Visa Success Rate', color: 'bg-blue-700' },
-              { n: '8', l: 'Destinations', color: 'bg-purple-700' },
-              { n: '50+', l: 'Partner Universities', color: 'bg-orange-600' },
-              { n: '3 Years', l: 'Average Placement Time', color: 'bg-teal-700' },
-              { n: '24/7', l: 'Student Support', color: 'bg-red-700' },
-            ].map(({ n, l, color }) => (
-              <div key={l} className={`${color} rounded-2xl p-5 text-white`}>
-                <div className="text-2xl font-extrabold mb-1">{n}</div>
-                <div className="text-xs opacity-80">{l}</div>
-              </div>
-            ))}
+          <div className="lg:col-span-5 lg:col-start-8 lg:pt-14">
+            <NumberRow cols={2} size="md" items={[
+              { value: '100+', label: 'Students placed' },
+              { value: '95%', label: 'Visa success rate' },
+              { value: '8', label: 'Destinations' },
+              { value: '50+', label: 'Partner universities' },
+              { value: '48h', label: 'Counsellor response time' },
+              { value: '₦10k', label: 'Consultation fee' },
+            ]} />
           </div>
         </div>
-      </section>
+      </Section>
 
       {/* ══════════════════════════════════════════════════════════
-          SECTION 4 — CHOOSE YOUR DREAM DESTINATION
+          SECTION 4 — DESTINATIONS
       ══════════════════════════════════════════════════════════ */}
-      <section id="destinations" className="py-20 px-4 bg-gray-50">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-12">
-            <div className="inline-block bg-green-50 text-green-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4">8 Destinations</div>
-            <h2 className="text-xl sm:text-2xl md:text-4xl font-extrabold text-gray-900 mb-4">Choose Your Dream Destination</h2>
-            <p className="text-gray-500 max-w-xl mx-auto">We support admissions to over 400 universities across 8 countries. Find your destination below.</p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-5">
-            {DESTINATIONS.map(({ slug, code, country, unis, highlight, image }) => (
-              <Link key={country} to={`/study-abroad/${slug}`}
-                className="group relative overflow-hidden rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 block">
-                <div className="relative overflow-hidden" style={{ paddingBottom: '66%' }}>
-                  <div className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110"
-                    style={{ backgroundImage: `url('${image}')` }} />
-                  <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/30 to-black/5 group-hover:from-black/90 transition-all duration-300" />
-
-                  {/* Top row */}
-                  <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
-                    <FlagImg code={code} w={40} className="h-7 rounded shadow-lg" />
-                    <span className="bg-black/40 backdrop-blur-sm text-white text-[11px] font-semibold px-3 py-1 rounded-full border border-white/20">
-                      {unis} Universities
-                    </span>
+      <Section tone="white" id="destinations" className="scroll-mt-24">
+        <SectionHead title="Destinations" label="8 countries"
+          intro="Admissions support for over 400 universities. Open a country for costs, entry requirements, work rights after graduation and its top universities." />
+        <ul className="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10">
+          {DESTINATIONS.map(({ slug, code, country, unis, highlight, image }) => (
+            <li key={slug}>
+              <Link to={`/study-abroad/${slug}`} className="group block">
+                <div className="relative aspect-[4/3] overflow-hidden bg-gray-200">
+                  <img src={image.replace('w=800', 'w=640')} alt="" loading="lazy" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+                  <span className="absolute left-3 top-3 bg-white p-1 leading-none"><FlagImg code={code} w={40} className="h-4" /></span>
+                </div>
+                <div className="pt-4 flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-display text-[1.45rem] leading-tight text-gray-900 group-hover:underline underline-offset-4 decoration-1">{country}</h3>
+                    <p className="mt-1 text-[15px] text-gray-700">{highlight}</p>
+                    <p className="mt-1 text-[13px] text-gray-500 tabular-nums">{unis} universities</p>
                   </div>
-
-                  {/* Bottom content — glassy frosted card */}
-                  <div className="absolute bottom-0 left-0 right-0 p-3">
-                    <div className="relative overflow-hidden rounded-xl p-4 bg-white/10 backdrop-blur-xl border border-white/30 shadow-[0_8px_30px_rgba(0,0,0,0.45)]">
-                      {/* Glossy diagonal sheen */}
-                      <div className="pointer-events-none absolute -inset-x-12 -top-1/2 h-[220%] rotate-12 bg-linear-to-b from-white/30 via-white/5 to-transparent transition-transform duration-700 group-hover:translate-x-10" />
-                      {/* Inner top highlight edge */}
-                      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-white/60 via-white/10 to-transparent" />
-
-                      <h3 className="relative text-white font-extrabold text-xl leading-tight mb-1">{country}</h3>
-                      <p className="relative text-white/70 text-xs mb-3">{highlight}</p>
-                      <span className="relative inline-flex items-center gap-1.5 bg-green-600 group-hover:bg-green-500 text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors">
-                        Read More <ArrowRight size={12} />
-                      </span>
-                    </div>
-                  </div>
+                  <ArrowUpRight size={18} className="mt-1.5 shrink-0 text-gray-400 group-hover:text-gray-900 transition-colors" aria-hidden="true" />
                 </div>
               </Link>
-            ))}
-          </div>
-        </div>
-      </section>
+            </li>
+          ))}
+        </ul>
+      </Section>
 
       {/* ══════════════════════════════════════════════════════════
-          SECTION 5 — SERVICES WE OFFER
+          SECTION 5 — SERVICES
       ══════════════════════════════════════════════════════════ */}
-      <section className="py-20 px-4 bg-white">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-12">
-            <div className="inline-block bg-green-50 text-green-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4">What We Do</div>
-            <h2 className="text-xl sm:text-2xl md:text-4xl font-extrabold text-gray-900 mb-4">Services We Offer</h2>
-            <p className="text-gray-500 max-w-xl mx-auto">Comprehensive end-to-end support from your first enquiry to your first day on campus.</p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-6">
-            {SERVICES.map(({ icon: Icon, title, desc, color }) => (
-              <div key={title} className="bg-white border border-gray-100 rounded-2xl p-7 shadow-sm hover:shadow-md hover:-translate-y-1 transition group">
-                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-5 ${color}`}>
-                  <Icon size={22} />
-                </div>
-                <h3 className="font-extrabold text-gray-900 mb-3 group-hover:text-green-700 transition">{title}</h3>
-                <p className="text-gray-500 text-sm leading-relaxed">{desc}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-10 text-center">
-            <button onClick={() => setShowForm(true)}
-              className="inline-flex items-center gap-2 bg-green-700 text-white font-bold px-10 py-4 rounded-xl hover:bg-green-800 transition">
-              Start with a Consultation <ArrowRight size={16} />
-            </button>
-          </div>
-        </div>
-      </section>
+      <Section tone="paper">
+        <SectionHead title="What we do" label="End to end"
+          intro="From your first enquiry to your first week on campus — one counsellor, one plan, and someone to message when it gets confusing." />
+        <RuledList items={SERVICES} />
+        <button type="button" onClick={() => setShowForm(true)} className={`mt-14 ${pillPrimary}`}>
+          Start with a consultation <ArrowRight size={16} aria-hidden="true" />
+        </button>
+      </Section>
 
       {/* ══════════════════════════════════════════════════════════
-          SECTION 6 — BENEFITS OF STUDYING ABROAD
+          SECTION 6 — WHY STUDY ABROAD
       ══════════════════════════════════════════════════════════ */}
-      <section className="py-20 px-4 bg-gray-950 text-white">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-12">
-            <div className="inline-block bg-green-900 text-green-400 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4">Why Go Abroad?</div>
-            <h2 className="text-xl sm:text-2xl md:text-4xl font-extrabold text-white mb-4">Benefits of Studying Abroad</h2>
-            <p className="text-gray-400 max-w-xl mx-auto">International education transforms careers and lives. Here's what you gain.</p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-5">
-            {BENEFITS.map(({ icon: Icon, title, desc }) => (
-              <div key={title} className="bg-gray-900 border border-gray-800 rounded-2xl p-7 hover:border-green-700 transition">
-                <div className="w-11 h-11 bg-green-900 rounded-xl flex items-center justify-center mb-4">
-                  <Icon size={20} className="text-green-400" />
-                </div>
-                <h3 className="font-extrabold text-white mb-2">{title}</h3>
-                <p className="text-gray-400 text-sm leading-relaxed">{desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════════════════════
-          SECTION 7 — WHY CHOOSE US
-      ══════════════════════════════════════════════════════════ */}
-      <section className="py-20 px-4 bg-white">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid lg:grid-cols-2 gap-14 items-center">
-            <div>
-              <div className="inline-block bg-green-50 text-green-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4">Our Edge</div>
-              <h2 className="text-xl sm:text-2xl md:text-4xl font-extrabold text-gray-900 mb-5">Why Choose Education Naija &amp; Overseas?</h2>
-              <p className="text-gray-500 mb-8 leading-relaxed text-sm">
-                There are many study abroad consultancies in Nigeria. Here is why thousands of students and families trust us above the rest.
-              </p>
-              <div className="space-y-4">
-                {WHY_US.map(({ icon: Icon, title, desc }) => (
-                  <div key={title} className="flex gap-4">
-                    <div className="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center shrink-0">
-                      <Icon size={18} className="text-green-700" />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-gray-900 mb-0.5 text-sm">{title}</h4>
-                      <p className="text-gray-500 text-sm leading-relaxed">{desc}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="bg-gray-950 rounded-3xl p-8 text-white">
-              <h3 className="text-lg font-extrabold text-white mb-2">Our Track Record</h3>
-              <p className="text-gray-400 text-sm mb-8">Numbers that speak for themselves.</p>
-              <div className="space-y-4">
-                {[
-                  { label: 'Visa Approval Rate', value: 95, color: 'bg-green-500' },
-                  { label: 'Students Admitted to First Choice', value: 78, color: 'bg-blue-500' },
-                  { label: 'Scholarship Recipients', value: 42, color: 'bg-yellow-500' },
-                  { label: 'Client Satisfaction', value: 98, color: 'bg-purple-500' },
-                ].map(({ label, value, color }) => (
-                  <div key={label}>
-                    <div className="flex justify-between text-sm mb-1.5">
-                      <span className="text-gray-300">{label}</span>
-                      <span className="font-bold text-white">{value}%</span>
-                    </div>
-                    <div className="h-2 bg-gray-800 rounded-full overflow-hidden">
-                      <div className={`h-full ${color} rounded-full`} style={{ width: `${value}%` }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <button onClick={() => setShowForm(true)}
-                className="w-full mt-8 bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-xl text-sm transition">
-                Join Our Success Stories →
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════════════════════
-          SECTION 8 — APPLICATION PROCESS
-      ══════════════════════════════════════════════════════════ */}
-      <section className="bg-gray-950 py-14 sm:py-20 px-4 relative overflow-hidden">
-        {/* Subtle dot grid */}
-        <div className="absolute inset-0 opacity-[0.035] pointer-events-none"
-          style={{ backgroundImage: 'radial-gradient(circle,white 1px,transparent 1px)', backgroundSize: '24px 24px' }} />
-        <div className="absolute top-0 left-0 right-0 h-px bg-linear-to-r from-transparent via-green-500/40 to-transparent" />
-
-        <div className="max-w-5xl mx-auto relative z-10">
-          {/* Header */}
-          <div className="text-center mb-10 sm:mb-14">
-            <span className="inline-block text-green-400 text-[11px] font-extrabold uppercase tracking-[0.2em] mb-3">Simple Process</span>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white leading-tight">
-              How It Works
+      <Section tone="forest">
+        <div className="grid lg:grid-cols-12 gap-x-12 gap-y-12">
+          <div className="lg:col-span-4">
+            <h2 className="font-display font-light text-[2.4rem] sm:text-[3.1rem] leading-[0.98] tracking-[-0.035em] text-white">
+              Why go abroad <span className="text-white/35" aria-hidden="true">/</span>
             </h2>
-            <p className="text-gray-500 mt-2 text-sm max-w-xs mx-auto">4 steps from first call to university offer.</p>
+            <p className="mt-6 text-[17px] leading-relaxed text-white/80 max-w-[38ch]">
+              A degree abroad is expensive and a big step for a family. These are the reasons our students say it was worth it.
+            </p>
           </div>
-
-          {/* Steps */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-y-8 gap-x-4 sm:gap-0 relative">
-            {/* Horizontal connector — desktop only */}
-            <div className="hidden sm:block absolute top-7.5 left-[calc(12.5%+8px)] right-[calc(12.5%+8px)] h-px bg-linear-to-r from-green-800 via-green-600 to-green-800 z-0" />
-
-            {[
-              { icon: FileText, badge: '01', time: 'Day 1',       title: 'Consultation',       desc: 'Profile review by a senior counsellor within 48 hrs.'       },
-              { icon: BookOpen, badge: '02', time: '24–48 hrs',   title: 'University Shortlist',    desc: '5–10 universities matched to your goals and budget.'        },
-              { icon: Globe,    badge: '03', time: '2–4 weeks',   title: 'Apply & Document',        desc: 'Personal statement, documents, and applications handled.'   },
-              { icon: Plane,    badge: '04', time: 'Offer stage', title: 'Visa & Departure',        desc: 'Visa support, pre-departure prep, first semester guidance.' },
-            ].map(({ icon: Icon, badge, time, title, desc }) => (
-              <div key={title} className="relative z-10 flex flex-col items-center text-center px-2 sm:px-4 group">
-                {/* Icon bubble */}
-                <div className="relative mb-4">
-                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-green-800 border border-green-700 flex items-center justify-center shadow-lg shadow-green-950 ring-4 ring-green-900/60 group-hover:bg-green-700 transition-colors duration-200">
-                    <Icon size={20} className="text-green-300" />
-                  </div>
-                  <span className="absolute -top-2 -right-2 w-5 h-5 bg-yellow-400 text-gray-900 text-[10px] font-extrabold rounded-full flex items-center justify-center shadow-md">
-                    {badge}
-                  </span>
-                </div>
-                {/* Time chip */}
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-green-400 bg-green-900/50 border border-green-800 px-2 py-0.5 rounded-full mb-2.5">
-                  <Clock size={8} /> {time}
-                </span>
-                <h3 className="font-extrabold text-white text-xs sm:text-sm mb-1.5 leading-snug">{title}</h3>
-                <p className="text-gray-500 text-[11px] sm:text-xs leading-relaxed">{desc}</p>
-              </div>
-            ))}
-          </div>
-
-          {/* CTA */}
-          <div className="text-center mt-10 sm:mt-14">
-            <button onClick={() => setShowForm(true)}
-              className="inline-flex items-center gap-2 bg-green-600 hover:bg-green-500 text-white font-bold px-7 sm:px-8 py-3 sm:py-3.5 rounded-full transition shadow-lg shadow-green-900/40 text-sm">
-              Start My Application <ArrowRight size={15} />
-            </button>
-            <p className="text-gray-600 text-xs mt-3">Consultation fee: ₦10,000 · Secured by Paystack</p>
+          <div className="lg:col-span-8">
+            <RuledList items={BENEFITS} cols={2} dark />
           </div>
         </div>
-      </section>
+      </Section>
+
+      {/* ══════════════════════════════════════════════════════════
+          SECTION 7 — WHY CHOOSE US + TRACK RECORD
+      ══════════════════════════════════════════════════════════ */}
+      <Section tone="white">
+        <SectionHead title="Why us" label="Our track record"
+          intro="There are many study abroad consultancies in Nigeria. Here is what we commit to, and how our students have done." />
+        <NumberRow items={[
+          { value: '95%', label: 'Visa approval rate' },
+          { value: '78%', label: 'Admitted to their first choice' },
+          { value: '42%', label: 'Received a scholarship' },
+          { value: '98%', label: 'Would recommend us' },
+        ]} />
+        <div className="mt-16">
+          <RuledList items={WHY_US} />
+        </div>
+      </Section>
+
+      {/* ══════════════════════════════════════════════════════════
+          SECTION 8 — HOW IT WORKS
+      ══════════════════════════════════════════════════════════ */}
+      <Section tone="deep">
+        <SectionHead title="How it works" label="From first call to offer letter"
+          intro="Four stages. Most students submit applications within four to eight weeks of their consultation." />
+        <Steps items={PROCESS_STEPS} />
+        <div className="mt-14 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <button type="button" onClick={() => setShowForm(true)} className={pillPrimary}>
+            Start my application <ArrowRight size={16} aria-hidden="true" />
+          </button>
+          <span className="text-[14px] text-gray-600">Consultation fee ₦10,000 · paid securely with Paystack</span>
+        </div>
+      </Section>
 
       {/* ══════════════════════════════════════════════════════════
           SECTION 9 — SUCCESS STORIES
       ══════════════════════════════════════════════════════════ */}
-      <section className="py-20 px-4 bg-white">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-12">
-            <div className="inline-block bg-green-50 text-green-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4">Testimonials</div>
-            <h2 className="text-xl sm:text-2xl md:text-4xl font-extrabold text-gray-900 mb-4">Our Success Stories</h2>
-            <p className="text-gray-500 max-w-xl mx-auto">Real Nigerian students. Real universities. Real success.</p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-6">
-            {TESTIMONIALS.map(({ name, dest, course, text, init, col, rating }) => (
-              <div key={name} className="bg-gray-50 border border-gray-100 rounded-2xl p-7 hover:shadow-md transition">
-                <div className="flex gap-0.5 mb-4">
-                  {Array.from({ length: rating }).map((_, i) => (
-                    <Star key={i} size={14} className="text-yellow-400 fill-yellow-400" />
-                  ))}
-                </div>
-                <p className="text-gray-600 text-sm leading-relaxed mb-6">&ldquo;{text}&rdquo;</p>
-                <div className="flex items-center gap-3 pt-4 border-t border-gray-100">
-                  <div className={`w-11 h-11 rounded-xl ${col} text-white flex items-center justify-center text-sm font-extrabold shrink-0`}>
-                    {init}
-                  </div>
-                  <div>
-                    <p className="font-extrabold text-gray-900 text-sm">{name}</p>
-                    <p className="text-xs text-green-700 font-semibold">{dest}</p>
-                    <p className="text-xs text-gray-400">{course}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <Section tone="paper">
+        <SectionHead title="In their words" label="Students we have placed" />
+        <Quotes items={TESTIMONIALS.map((t) => ({ text: t.text, name: t.name, role: `${t.course}, ${t.dest}`, meta: t.dest.includes(', ') ? t.dest.split(', ').pop() : undefined }))} />
+      </Section>
 
       {/* ══════════════════════════════════════════════════════════
-          SECTION 10 — INTERNATIONAL AFFILIATIONS
+          SECTION 10 — AFFILIATIONS
       ══════════════════════════════════════════════════════════ */}
-      <section className="py-20 px-4 bg-gray-50">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-12">
-            <div className="inline-block bg-green-50 text-green-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4">Partners</div>
-            <h2 className="text-3xl font-extrabold text-gray-900 mb-4">International Academic Consultancy Affiliations</h2>
-            <p className="text-gray-500 max-w-xl mx-auto">We are official agents, consulting partners, or affiliates of these universities. Our relationships mean faster processing and better outcomes for our students.</p>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {AFFILIATIONS.map(({ code, name, type }) => (
-              <div key={name} className="bg-white border border-gray-100 rounded-2xl p-5 hover:border-green-300 hover:shadow-md transition text-center">
-                <div className="mb-3 flex justify-center"><FlagImg code={code} w={40} className="h-6 rounded shadow-sm" /></div>
-                <h4 className="font-bold text-gray-900 text-sm mb-1 leading-snug">{name}</h4>
-                <span className="text-xs bg-green-50 text-green-700 font-semibold px-2 py-0.5 rounded-full">{type}</span>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-12 bg-white border border-gray-100 rounded-2xl p-8 text-center shadow-sm">
-            <div className="flex flex-wrap justify-center gap-6 text-sm text-gray-500">
-              {['British Council Registered', 'ICEF Trained Agents', 'Pie Education Network', 'AIRC Member', 'NAFSA Associate', 'CISI Certified'].map((cert) => (
-                <div key={cert} className="flex items-center gap-2">
-                  <CheckCircle size={14} className="text-green-600" />
-                  <span className="font-medium">{cert}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
+      <Section tone="white">
+        <SectionHead title="Affiliations" label="Universities and bodies"
+          intro="Universities we work with as consulting partners, application partners or affiliated agents." />
+        <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10">
+          {AFFILIATIONS.map(({ code, name, type }) => (
+            <li key={name} className="flex items-center gap-4 py-4 border-t border-gray-900/20">
+              <FlagImg code={code} w={40} className="h-4 shrink-0" />
+              <span className="flex-1 min-w-0">
+                <span className="block text-[16px] font-medium text-gray-900 truncate">{name}</span>
+                <span className="block text-[13px] text-gray-600">{type}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-10 pt-5 border-t border-gray-900 text-[15px] text-gray-700">
+          {['British Council registered', 'ICEF trained agents', 'PIE Education Network', 'AIRC member', 'NAFSA associate', 'CISI certified'].join('  ·  ')}
+        </p>
+      </Section>
 
       {/* ══════════════════════════════════════════════════════════
           SECTION 11 — FAQ
       ══════════════════════════════════════════════════════════ */}
-      <section className="bg-gray-950 py-10 md:py-24 px-4">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid lg:grid-cols-[1fr_1.5fr] gap-10 lg:gap-16 items-start">
-
-            {/* Left — sticky header */}
-            <div className="lg:sticky lg:top-24">
-              <span className="inline-block text-green-400 text-[11px] font-extrabold uppercase tracking-[0.2em] mb-4">FAQ</span>
-              <h2 className="text-xl sm:text-3xl lg:text-4xl font-extrabold text-white leading-tight tracking-tight mb-3 sm:mb-4"
-                style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
-                Got questions?<br />
-                <em className="text-green-400 not-italic">We have answers.</em>
-              </h2>
-              <p className="text-gray-500 text-xs sm:text-base leading-relaxed mb-4 sm:mb-6 max-w-xs">
-                Everything you need to know about studying abroad with us.
-              </p>
-              <button
-                onClick={() => setShowForm(true)}
-                className="inline-flex items-center gap-2 bg-green-600 hover:bg-green-500 text-white font-bold text-sm px-5 py-2.5 rounded-full transition shadow-lg shadow-green-900/30"
-              >
-                Talk to a counsellor <ArrowRight size={14} />
-              </button>
-              <div className="mt-10 gap-6 hidden lg:flex">
-                {[['6', 'Common topics'], ['< 1 min', 'Avg. read time']].map(([v, l]) => (
-                  <div key={l}>
-                    <div className="text-2xl font-extrabold text-white">{v}</div>
-                    <div className="text-gray-600 text-xs mt-0.5">{l}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Right — accordion */}
-            <div className="space-y-2">
-              {FAQS.map(({ q, a }) => <FAQItem key={q} q={q} a={a} />)}
-            </div>
-          </div>
-        </div>
-      </section>
+      <Section tone="paper">
+        <FAQBlock
+          items={FAQS}
+          idPrefix="sa-faq"
+          intro="Everything families usually ask before their first consultation."
+          action={<button type="button" onClick={() => setShowForm(true)} className={`${textLink} text-gray-900`}>Talk to a counsellor</button>}
+        />
+      </Section>
 
       {/* ══════════════════════════════════════════════════════════
-          SECTION 12 — CONTACT + FINAL CTA
+          SECTION 12 — FINAL CTA
       ══════════════════════════════════════════════════════════ */}
-      <section className="py-20 px-4 bg-green-900 text-white">
-        <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-14 items-center">
-          <div>
-            <h2 className="text-xl sm:text-2xl md:text-4xl font-extrabold mb-4">Ready to start your international journey?</h2>
-            <p className="text-green-200 mb-8 leading-relaxed">
-              Book a consultation today. A senior admissions counsellor will review your profile and contact you within 48 hours with a personalised university shortlist.
+      <Section tone="forest">
+        <div className="grid lg:grid-cols-12 gap-x-12 gap-y-10 items-end">
+          <div className="lg:col-span-7">
+            <h2 className="font-display font-light text-[2.4rem] sm:text-[3.3rem] leading-[1] tracking-[-0.035em] text-white max-w-[18ch]">
+              Ready to start your application?
+            </h2>
+            <p className="mt-6 text-[17px] leading-relaxed text-white/80 max-w-[54ch]">
+              Book a consultation. A senior counsellor reviews your profile and comes back within 48 hours with a shortlist of universities you can realistically get into.
             </p>
-            <div className="space-y-3">
-              {[
-                { icon: Mail, text: 'info@visiteno.com' },
-                { icon: Phone, text: '+234 800 000 0000' },
-                { icon: MapPin, text: 'Lagos, Nigeria (Serving all 36 states)' },
-              ].map(({ icon: Icon, text }) => (
-                <div key={text} className="flex items-center gap-3 text-green-200 text-sm">
-                  <div className="w-8 h-8 bg-green-800 rounded-lg flex items-center justify-center shrink-0">
-                    <Icon size={14} className="text-green-400" />
-                  </div>
-                  {text}
-                </div>
-              ))}
+            <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
+              <button type="button" onClick={() => setShowForm(true)} className={pillMarigold}>
+                Book your consultation <ArrowRight size={16} aria-hidden="true" />
+              </button>
+              <span className="text-[14px] text-white/75">₦10,000 · response within 48 hours</span>
             </div>
           </div>
-          <div className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-8 text-center">
-            <GraduationCap size={36} className="text-green-400 mx-auto mb-4" />
-            <h3 className="text-xl font-extrabold text-white mb-2">Get Started Today</h3>
-            <p className="text-green-300 text-sm mb-6">Expert advice tailored to your goals. Consultation fee: ₦10,000.</p>
-            <button onClick={() => setShowForm(true)}
-              className="w-full bg-yellow-400 text-green-900 font-extrabold py-4 rounded-xl hover:bg-yellow-300 transition text-base shadow-lg">
-              Book Your Consultation →
-            </button>
-            <p className="text-green-500 text-xs mt-3">Response within 48 hours guaranteed.</p>
-          </div>
+          <dl className="lg:col-span-4 lg:col-start-9 text-[15px]">
+            {[['Email', 'info@visiteno.com', 'mailto:info@visiteno.com'], ['Phone', '+234 800 000 0000', 'tel:+2348000000000'], ['Office', 'Lagos, Nigeria — serving all 36 states', null]].map(([k, v, href]) => (
+              <div key={k} className="py-3 border-t border-white/25 flex justify-between gap-4">
+                <dt className="text-white/65">{k}</dt>
+                <dd className="text-white text-right">{href ? <a href={href} className="underline underline-offset-4 decoration-1">{v}</a> : v}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
-      </section>
+      </Section>
 
       {/* ══════════════════════════════════════════════════════════
           CONSULTATION BOOKING MODAL
@@ -980,119 +687,37 @@ export default function StudyAbroad() {
         const totalAmount = coupon ? coupon.finalAmount : 10000;
 
         return (
-          <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-            <div className="relative bg-white rounded-3xl w-full max-w-4xl my-auto shadow-2xl overflow-hidden flex flex-col md:flex-row">
+          <div className="fixed inset-0 bg-black/70 z-[70] flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+            <div role="dialog" aria-modal="true" aria-label="Book a consultation" className="relative bg-white w-full max-w-4xl my-auto overflow-hidden flex flex-col md:flex-row">
 
               {/* ── Close button ── */}
               <button onClick={resetForm}
-                className="absolute top-4 right-4 z-20 w-9 h-9 flex items-center justify-center rounded-full bg-black/10 hover:bg-black/20 text-white transition md:text-white">
+                aria-label="Close" className="absolute top-3 right-3 z-20 w-11 h-11 flex items-center justify-center rounded-full text-white md:text-gray-900 hover:bg-black/10 transition">
                 <X size={16} />
               </button>
 
               {/* ── LEFT SIDEBAR ── */}
-              <div className="hidden md:flex flex-col w-64 lg:w-72 shrink-0 bg-linear-to-b from-green-900 via-green-900 to-green-950 p-7 relative overflow-hidden">
-                {/* Decorative circles */}
-                <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-white/5 pointer-events-none" />
-                <div className="absolute -bottom-12 -left-12 w-44 h-44 rounded-full bg-white/5 pointer-events-none" />
-
-                <div className="relative z-10 flex flex-col h-full">
-                  {/* Brand mark */}
-                  <div className="w-12 h-12 bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl flex items-center justify-center mb-5">
-                    <GraduationCap size={22} className="text-green-300" />
-                  </div>
-                  <h3 className="text-xl font-extrabold text-white leading-snug mb-1">
-                    Book Your<br />Consultation
-                  </h3>
-                  <p className="text-green-400 text-xs font-medium mb-6">With a senior admissions counsellor</p>
-
-                  {/* What's included */}
-                  <p className="text-[10px] font-bold text-green-500 uppercase tracking-[0.15em] mb-3">What's Included</p>
-                  <div className="space-y-2.5 mb-7">
-                    {[
-                      'Personalised university shortlist',
-                      'Scholarship identification',
-                      'Visa requirements review',
-                      'Application strategy session',
-                      '48-hour response guarantee',
-                    ].map((item) => (
-                      <div key={item} className="flex items-start gap-2.5">
-                        <div className="w-4 h-4 rounded-full bg-green-500/20 border border-green-500/40 flex items-center justify-center shrink-0 mt-px">
-                          <CheckCircle size={10} className="text-green-400" />
-                        </div>
-                        <span className="text-white/75 text-xs leading-relaxed">{item}</span>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Fee card */}
-                  <div className="bg-white/8 border border-white/15 rounded-2xl p-4 mb-4">
-                    <p className="text-green-400 text-[10px] font-bold uppercase tracking-widest mb-1">Consultation Fee</p>
-                    <p className="text-white text-3xl font-extrabold tracking-tight">₦10,000</p>
-                    <div className="flex items-center gap-1.5 mt-2">
-                      <Shield size={11} className="text-green-400" />
-                      <p className="text-green-400/80 text-[10px]">Secured by Paystack</p>
-                    </div>
-                  </div>
-
-                  {/* Stats */}
-                  <div className="grid grid-cols-2 gap-2 mt-auto">
-                    {[['100+','Students Placed'],['95%','Visa Success']].map(([n,l]) => (
-                      <div key={l} className="bg-white/8 border border-white/10 rounded-xl p-3 text-center">
-                        <div className="text-white font-extrabold text-base leading-none">{n}</div>
-                        <div className="text-green-400 text-[9px] mt-0.5 leading-tight">{l}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
+              <ConsultAside />
 
               {/* ── RIGHT PANEL ── */}
               <div className="flex-1 min-w-0 flex flex-col max-h-[92vh] md:max-h-none overflow-y-auto">
 
-                {/* Mobile-only header bar */}
-                <div className="md:hidden bg-green-900 px-5 py-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-white/10 rounded-xl flex items-center justify-center shrink-0">
-                      <GraduationCap size={16} className="text-green-300" />
-                    </div>
-                    <div>
-                      <p className="text-white font-extrabold text-sm leading-tight">Book a Consultation</p>
-                      <p className="text-green-400 text-[10px]">Senior admissions counsellor · ₦10,000</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Step indicator (steps only) */}
-                {!submitted && (
-                  <div className="flex items-center gap-2 px-6 pt-5 pb-4 border-b border-gray-100">
-                    {[['1','Your Details'],['2','Review & Pay']].map(([num, label], i) => (
-                      <div key={num} className="flex items-center gap-2">
-                        <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-all
-                          ${step > i+1 ? 'bg-green-600 text-white' :
-                            step === i+1 ? 'bg-green-600 text-white ring-4 ring-green-100' :
-                            'bg-gray-100 text-gray-400'}`}>
-                          {step > i+1 ? <CheckCircle size={13} /> : num}
-                        </div>
-                        <span className={`text-xs font-semibold hidden sm:block ${step === i+1 ? 'text-gray-900' : 'text-gray-400'}`}>{label}</span>
-                        {i < 1 && <div className={`mx-2 h-px w-8 sm:w-16 ${step > 1 ? 'bg-green-500' : 'bg-gray-200'}`} />}
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <ConsultMobileHeader />
+                {!submitted && <ConsultSteps step={step} />}
 
                 {/* ── SUCCESS STATE ── */}
                 {submitted && (
                   <div className="flex flex-col items-center justify-center p-8 text-center flex-1">
-                    <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-5 ring-8 ring-green-50">
-                      <CheckCircle size={38} className="text-green-600" />
+                    <div className="w-16 h-16 bg-green-700 text-white rounded-full flex items-center justify-center mx-auto mb-5">
+                      <CheckCircle size={30} className="text-white" />
                     </div>
-                    <h3 className="text-2xl font-extrabold text-gray-900 mb-1">Booking Confirmed!</h3>
+                    <h3 className="font-display font-light text-[2.2rem] leading-none tracking-[-0.02em] text-gray-900 mb-3">Booking confirmed</h3>
                     <p className="text-gray-500 text-sm mb-5">Thank you, <strong className="text-gray-800">{form.fullName}</strong>. Your slot has been reserved.</p>
 
                     {/* Booking card */}
                     <div className="w-full max-w-sm bg-gray-50 border border-gray-100 rounded-2xl overflow-hidden mb-5 text-left">
-                      <div className="bg-green-700 px-5 py-3">
-                        <p className="text-green-200 text-[10px] font-bold uppercase tracking-widest">Booking Details</p>
+                      <div className="border-b border-gray-900 px-5 py-3">
+                        <p className="text-gray-600 text-[12px] font-semibold uppercase tracking-[0.16em]">Booking details</p>
                       </div>
                       <div className="divide-y divide-gray-100">
                         {[
@@ -1102,7 +727,7 @@ export default function StudyAbroad() {
                           [Mail, form.email],
                         ].map(([Icon, val], i) => (
                           <div key={i} className="flex items-center gap-3 px-5 py-3">
-                            <div className="w-7 h-7 bg-green-100 rounded-lg flex items-center justify-center shrink-0">
+                            <div className="w-7 h-7 border border-gray-900/15 rounded-lg flex items-center justify-center shrink-0">
                               <Icon size={13} className="text-green-700" />
                             </div>
                             <span className="text-sm text-gray-700 font-medium">{val}</span>
@@ -1115,7 +740,7 @@ export default function StudyAbroad() {
                       A confirmation has been sent to <strong className="text-gray-600">{form.email}</strong> and via WhatsApp to <strong className="text-gray-600">{form.phone}</strong>.
                     </p>
                     <button onClick={resetForm}
-                      className="bg-green-700 text-white px-10 py-3.5 rounded-xl font-bold hover:bg-green-800 transition text-sm">
+                      className="bg-gray-900 text-white px-10 h-12 rounded-full font-semibold hover:bg-green-700 transition text-[15px]">
                       Done
                     </button>
                   </div>
@@ -1239,9 +864,9 @@ export default function StudyAbroad() {
                                   onClick={() => handleDateSelect(dateStr)}
                                   title={isUnavail ? 'Not available' : undefined}
                                   className={`aspect-square rounded-full text-[11px] font-semibold transition-all flex items-center justify-center relative
-                                    ${isPast ? 'text-gray-300 cursor-not-allowed' :
+ ${isPast ? 'text-gray-300 cursor-not-allowed' :
                                       isUnavail ? 'text-gray-300 cursor-not-allowed' :
-                                      isSelected ? 'bg-green-600 text-white shadow-md shadow-green-200 scale-110' :
+                                      isSelected ? 'bg-green-600 text-white shadow-md scale-110' :
                                       isToday ? 'ring-2 ring-green-500 text-green-700 font-bold' :
                                       'hover:bg-green-100 text-gray-700 hover:text-green-700'}`}>
                                   {day}
@@ -1278,10 +903,10 @@ export default function StudyAbroad() {
                                   <button key={time} type="button" disabled={booked}
                                     onClick={() => !booked && setForm({ ...form, consultTime: time })}
                                     className={`py-2 px-1 rounded-xl text-[11px] font-bold border transition-all flex flex-col items-center gap-0.5
-                                      ${booked
+ ${booked
                                         ? 'bg-gray-50 text-gray-300 border-gray-100 cursor-not-allowed'
                                         : form.consultTime === time
-                                          ? 'bg-green-600 text-white border-green-600 shadow-md shadow-green-100 scale-105'
+                                          ? 'bg-green-600 text-white border-green-600 shadow-md scale-105'
                                           : 'bg-white border-gray-200 text-gray-600 hover:border-green-400 hover:text-green-700 hover:bg-green-50'}`}>
                                     <Clock size={10} className={booked ? 'text-gray-300' : form.consultTime === time ? 'text-green-200' : 'text-gray-400'} />
                                     {booked ? <span className="text-[9px]">Booked</span> : time}
@@ -1301,7 +926,7 @@ export default function StudyAbroad() {
                         Cancel
                       </button>
                       <button type="submit" disabled={loading}
-                        className="flex-1 bg-green-700 text-white rounded-xl py-3 text-sm font-bold hover:bg-green-800 disabled:opacity-60 transition-all flex items-center justify-center gap-2 shadow-lg shadow-green-900/20">
+                        className="flex-1 bg-gray-900 text-white rounded-full min-h-12 py-3 text-[15px] font-semibold hover:bg-green-700 disabled:opacity-60 transition-all flex items-center justify-center gap-2 shadow-lg ">
                         {loading
                           ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Checking…</>
                           : <>Continue to Review <ArrowRight size={15} /></>}
@@ -1316,7 +941,7 @@ export default function StudyAbroad() {
 
                     {/* Booking summary receipt */}
                     <div className="border border-gray-100 rounded-2xl overflow-hidden mb-4 shadow-sm">
-                      <div className="bg-linear-to-r from-green-800 to-green-700 px-5 py-3 flex items-center justify-between">
+                      <div className="bg-green-800 px-5 py-3 flex items-center justify-between">
                         <p className="text-green-200 text-[10px] font-bold uppercase tracking-widest">Booking Summary</p>
                         <button type="button" onClick={() => setStep(1)}
                           className="text-green-300 text-[10px] font-semibold hover:text-white transition">
@@ -1334,7 +959,7 @@ export default function StudyAbroad() {
                           [Phone, 'WhatsApp', form.phone],
                         ].map(([Icon, label, value]) => (
                           <div key={label} className="flex items-start gap-3 px-5 py-2.5">
-                            <div className="w-6 h-6 rounded-lg bg-green-50 flex items-center justify-center shrink-0 mt-0.5">
+                            <div className="w-6 h-6 rounded-lg border border-gray-900/15 flex items-center justify-center shrink-0 mt-0.5">
                               <Icon size={11} className="text-green-700" />
                             </div>
                             <div className="flex-1 min-w-0">
@@ -1357,7 +982,7 @@ export default function StudyAbroad() {
                           onChange={(e) => { setCouponInput(e.target.value.toUpperCase()); setCoupon(null); setCouponError(''); }}
                           onKeyDown={(e) => e.key === 'Enter' && applyCoupon()}
                           className={`flex-1 border rounded-xl px-4 py-2.5 text-sm font-mono tracking-[0.2em] focus:outline-none focus:ring-2 transition
-                            ${coupon ? 'border-green-400 bg-green-50 text-green-800 focus:ring-green-400'
+ ${coupon ? 'border-green-400 bg-green-50 text-green-800 focus:ring-green-400'
                               : couponError ? 'border-red-300 bg-red-50 focus:ring-red-400'
                               : 'border-gray-200 bg-gray-50 focus:ring-green-500'}`}
                           placeholder="ENTER CODE"
@@ -1370,7 +995,7 @@ export default function StudyAbroad() {
                           </button>
                         ) : (
                           <button type="button" onClick={applyCoupon} disabled={couponLoading || !couponInput.trim()}
-                            className="px-5 py-2.5 text-xs font-bold bg-gray-900 text-white rounded-xl hover:bg-gray-700 disabled:opacity-40 transition whitespace-nowrap">
+                            className="px-5 py-2.5 text-xs font-bold bg-gray-900 text-white rounded-full hover:bg-gray-700 disabled:opacity-40 transition whitespace-nowrap">
                             {couponLoading ? '…' : 'Apply'}
                           </button>
                         )}
@@ -1414,7 +1039,7 @@ export default function StudyAbroad() {
                         <ChevronLeft size={14} /> Back
                       </button>
                       <button type="button" onClick={handlePayment} disabled={loading}
-                        className="flex-1 bg-green-700 text-white rounded-xl py-3.5 text-sm font-bold hover:bg-green-800 disabled:opacity-60 transition-all flex items-center justify-center gap-2 shadow-lg shadow-green-900/25">
+                        className="flex-1 bg-gray-900 text-white rounded-full min-h-12 py-3 text-[15px] font-semibold hover:bg-green-700 disabled:opacity-60 transition-all flex items-center justify-center gap-2 shadow-lg ">
                         {loading
                           ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Processing…</>
                           : totalAmount === 0
@@ -1423,7 +1048,7 @@ export default function StudyAbroad() {
                       </button>
                     </div>
                     <p className="text-center text-[10px] text-gray-400 mt-3">
-                      {totalAmount === 0 ? 'No payment required — coupon covers the full fee' : '🔒 Payments are secured and encrypted by Paystack'}
+                      {totalAmount === 0 ? 'No payment required — coupon covers the full fee' : 'Payments are secured and encrypted by Paystack'}
                     </p>
                   </div>
                 )}

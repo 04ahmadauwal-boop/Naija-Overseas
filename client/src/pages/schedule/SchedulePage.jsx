@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import ThemeToggle from '../../components/ThemeToggle';
 import {
   CalendarCheck, Clock, Calendar, ChevronLeft, Copy, Check,
   CheckCircle, XCircle, AlertCircle, RefreshCw, ExternalLink,
@@ -40,7 +41,7 @@ function StatusBadge({ status }) {
     cancelled: 'bg-red-100 text-red-700',
   };
   return (
-    <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full capitalize ${map[status] || map.pending}`}>
+    <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-sm capitalize ${map[status] || map.pending}`}>
       {status}
     </span>
   );
@@ -79,7 +80,7 @@ function SessionsTab() {
   return (
     <div className="space-y-4 max-w-2xl">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <h2 className="font-bold text-gray-900">Tutoring Sessions</h2>
+        <h2 className="font-medium text-gray-900">Tutoring Sessions</h2>
         <div className="flex gap-1 bg-gray-100 p-1 rounded-xl">
           {['upcoming', 'all', 'past'].map(f => (
             <button key={f} onClick={() => setFilter(f)}
@@ -105,7 +106,7 @@ function SessionsTab() {
           {sessions.map(session => (
             <div key={session._id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 border border-gray-900/15 rounded-xl flex items-center justify-center shrink-0">
                   <CalendarCheck size={17} className="text-blue-600" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -140,7 +141,7 @@ function SessionsTab() {
                   {session.status === 'pending' && (
                     <div className="flex gap-2 mt-2.5">
                       <button onClick={() => handleAction(session._id, 'confirm')}
-                        className="flex items-center gap-1 text-xs font-semibold bg-green-700 text-white px-3 py-1.5 rounded-lg hover:bg-green-800 transition">
+                        className="flex items-center gap-1 text-xs font-semibold bg-green-700 text-white px-3 py-1.5 rounded-full hover:bg-green-800 transition">
                         <CheckCircle size={12} /> Confirm
                       </button>
                       <button onClick={() => handleAction(session._id, 'decline')}
@@ -277,7 +278,7 @@ function AvailabilityTab({ tutorProfile, profileLoading, onProfileCreated }) {
               {bookingUrl}
             </div>
             <button onClick={handleCopy}
-              className="flex items-center gap-1.5 bg-green-700 text-white px-3 py-2 rounded-xl text-xs font-semibold hover:bg-green-800 transition whitespace-nowrap">
+              className="flex items-center gap-1.5 bg-green-700 text-white px-3 py-2 rounded-full text-xs font-semibold hover:bg-green-800 transition whitespace-nowrap">
               {copied ? <Check size={13} /> : <Copy size={13} />}
               {copied ? 'Copied!' : 'Copy'}
             </button>
@@ -402,7 +403,7 @@ function AvailabilityTab({ tutorProfile, profileLoading, onProfileCreated }) {
       </div>
 
       <button onClick={handleSave} disabled={saving}
-        className="w-full bg-green-700 text-white py-3 rounded-xl font-bold text-sm hover:bg-green-800 transition disabled:opacity-60">
+        className="w-full bg-green-700 text-white py-3 rounded-full font-bold text-sm hover:bg-green-800 transition disabled:opacity-60">
         {saving ? 'Saving…' : 'Save Availability'}
       </button>
     </div>
@@ -453,7 +454,7 @@ function GCalTab() {
     <div className="space-y-4 max-w-md">
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
         <div className="flex items-center gap-3 mb-5">
-          <div className="w-11 h-11 bg-blue-100 rounded-xl flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 border border-gray-900/15 rounded-xl flex items-center justify-center shrink-0">
             <Calendar size={20} className="text-blue-600" />
           </div>
           <div>
@@ -555,11 +556,10 @@ export default function SchedulePage() {
           {TABS.map(({ id, label, icon: Icon }) => (
             <button key={id} onClick={() => setActiveTab(id)}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-left ${
-                activeTab === id ? 'bg-green-700 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-800'
+                activeTab === id ? 'bg-white/[0.07] text-white shadow-[inset_3px_0_0_#f4b81f]' : 'text-gray-400 hover:text-white hover:bg-gray-800'
               }`}>
               <Icon size={17} />
               {label}
-              {activeTab === id && <span className="ml-auto w-1.5 h-1.5 bg-green-400 rounded-full" />}
             </button>
           ))}
 
@@ -568,6 +568,9 @@ export default function SchedulePage() {
               className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-500 hover:text-white hover:bg-gray-800 transition-all text-left">
               <ChevronLeft size={17} /> Tutor Dashboard
             </button>
+          </div>
+          <div className="mt-3 pt-3 border-t border-white/10 px-3">
+            <ThemeToggle tone="onDark" className="min-h-10 text-[14px]" />
           </div>
         </nav>
 
@@ -585,12 +588,12 @@ export default function SchedulePage() {
       </aside>
 
       {/* Main content */}
-      <div className="flex-1 lg:ml-64 flex flex-col min-h-screen">
+      <div className="flex-1 min-w-0 lg:ml-64 flex flex-col min-h-screen">
 
         {/* Top bar */}
         <header className="bg-white border-b border-gray-100 px-5 py-4 flex items-center justify-between sticky top-0 z-20">
           <div>
-            <h1 className="text-lg font-extrabold text-gray-900">
+            <h1 className="text-lg font-medium text-gray-900">
               {TABS.find(t => t.id === activeTab)?.label}
             </h1>
             <p className="text-xs text-gray-400 mt-0.5">Schedule — {firstName}</p>

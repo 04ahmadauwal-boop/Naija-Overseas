@@ -58,7 +58,7 @@ function SchoolResultCard({ school }) {
       to={`/schools/${school.slug || school._id}`}
       className="flex items-center gap-3 p-3 rounded-2xl hover:bg-gray-50 border border-gray-100 transition group"
     >
-      <div className="w-14 h-14 rounded-xl overflow-hidden bg-green-50 shrink-0 flex items-center justify-center">
+      <div className="w-14 h-14 rounded-xl overflow-hidden border border-gray-900/15 shrink-0 flex items-center justify-center">
         {school.images?.[0]
           ? <img src={school.images[0]} alt={school.name} className="w-full h-full object-cover" />
           : <BookOpen size={20} className="text-green-400" />}
@@ -139,10 +139,10 @@ export default function FindSchoolModal({ onClose }) {
 
     /* 0 — School Type */
     <div key="type" className="flex flex-col items-center text-center">
-      <div className="w-14 h-14 bg-green-50 rounded-2xl flex items-center justify-center mb-4 shadow-sm">
+      <div className="w-14 h-14 border border-gray-900/15 rounded-2xl flex items-center justify-center mb-4 shadow-sm">
         <Building2 size={26} className="text-green-600" />
       </div>
-      <h2 className="text-xl font-extrabold text-gray-900 mb-1.5">What type of school?</h2>
+      <h2 className="text-xl font-medium text-gray-900 mb-1.5">What type of school?</h2>
       <p className="text-gray-400 text-sm mb-6">Choose the school category you prefer</p>
       <div className="grid grid-cols-2 gap-3 w-full">
         {SCHOOL_TYPES.map(({ value, label, icon: Icon, bg, ic, desc }) => {
@@ -150,7 +150,7 @@ export default function FindSchoolModal({ onClose }) {
           return (
             <button key={value} type="button" onClick={() => set('type', value)}
               className={`relative flex flex-col items-center gap-2.5 p-4 rounded-2xl border-2 transition-all text-center ${
-                sel ? 'border-green-500 bg-green-50 shadow-lg shadow-green-100' : 'border-gray-100 bg-white hover:border-gray-200 hover:shadow-sm'
+                sel ? 'border-green-500 bg-green-50 shadow-lg ' : 'border-gray-100 bg-white hover:border-gray-200 hover:shadow-sm'
               }`}>
               {sel && (
                 <div className="absolute top-2.5 right-2.5 w-5 h-5 bg-green-600 rounded-full flex items-center justify-center">
@@ -173,10 +173,10 @@ export default function FindSchoolModal({ onClose }) {
 
     /* 1 — Location */
     <div key="location" className="flex flex-col items-center text-center">
-      <div className="w-14 h-14 bg-blue-50 rounded-2xl flex items-center justify-center mb-4 shadow-sm">
+      <div className="w-14 h-14 border border-gray-900/15 rounded-2xl flex items-center justify-center mb-4 shadow-sm">
         <MapPin size={26} className="text-blue-600" />
       </div>
-      <h2 className="text-xl font-extrabold text-gray-900 mb-1.5">Which state?</h2>
+      <h2 className="text-xl font-medium text-gray-900 mb-1.5">Which state?</h2>
       <p className="text-gray-400 text-sm mb-7">Select the state where you want the school</p>
       <select value={prefs.state} onChange={e => setPrefs(p => ({ ...p, state: e.target.value }))}
         className="w-full border-2 border-gray-200 rounded-2xl px-5 py-4 text-sm text-gray-800 focus:outline-none focus:border-green-500 bg-white transition">
@@ -187,10 +187,10 @@ export default function FindSchoolModal({ onClose }) {
 
     /* 2 — Level */
     <div key="level" className="flex flex-col items-center text-center">
-      <div className="w-14 h-14 bg-purple-50 rounded-2xl flex items-center justify-center mb-4 shadow-sm">
+      <div className="w-14 h-14 border border-gray-900/15 rounded-2xl flex items-center justify-center mb-4 shadow-sm">
         <GraduationCap size={26} className="text-purple-600" />
       </div>
-      <h2 className="text-xl font-extrabold text-gray-900 mb-1.5">School level?</h2>
+      <h2 className="text-xl font-medium text-gray-900 mb-1.5">School level?</h2>
       <p className="text-gray-400 text-sm mb-6">What stage is your child in?</p>
       <div className="grid grid-cols-3 gap-3 w-full">
         {LEVELS.map(({ value, label, desc, icon: Icon, ic, bg }) => {
@@ -199,7 +199,7 @@ export default function FindSchoolModal({ onClose }) {
             <button key={value} type="button"
               onClick={() => setPrefs(p => ({ ...p, level: value }))}
               className={`relative flex flex-col items-center gap-2 p-4 rounded-2xl border-2 transition-all ${
-                sel ? 'border-green-500 bg-green-50 shadow-lg shadow-green-100' : 'border-gray-100 bg-white hover:border-gray-200 hover:shadow-sm'
+                sel ? 'border-green-500 bg-green-50 shadow-lg ' : 'border-gray-100 bg-white hover:border-gray-200 hover:shadow-sm'
               }`}>
               {sel && (
                 <div className="absolute top-2 right-2 w-4 h-4 bg-green-600 rounded-full flex items-center justify-center">
@@ -219,10 +219,10 @@ export default function FindSchoolModal({ onClose }) {
 
     /* 3 — Budget */
     <div key="budget" className="flex flex-col items-center text-center">
-      <div className="w-14 h-14 bg-emerald-50 rounded-2xl flex items-center justify-center mb-4 shadow-sm">
+      <div className="w-14 h-14 border border-gray-900/15 rounded-2xl flex items-center justify-center mb-4 shadow-sm">
         <DollarSign size={26} className="text-emerald-600" />
       </div>
-      <h2 className="text-xl font-extrabold text-gray-900 mb-1.5">Annual tuition budget?</h2>
+      <h2 className="text-xl font-medium text-gray-900 mb-1.5">Annual tuition budget?</h2>
       <p className="text-gray-400 text-sm mb-5">How much are you willing to pay per year?</p>
       <div className="flex flex-col gap-2 w-full">
         {BUDGETS.map((b) => {
@@ -232,7 +232,7 @@ export default function FindSchoolModal({ onClose }) {
               onClick={() => setPrefs(p => ({ ...p, budget: sel ? null : b }))}
               className={`flex items-center justify-between px-5 py-3.5 rounded-2xl border-2 transition-all text-sm font-semibold ${
                 sel
-                  ? 'border-green-500 bg-green-50 text-green-700 shadow-md shadow-green-100'
+                  ? 'border-green-500 bg-green-50 text-green-700 shadow-md '
                   : 'border-gray-100 bg-white text-gray-700 hover:border-gray-200 hover:shadow-sm'
               }`}>
               <span>{b.label}</span>
@@ -246,10 +246,10 @@ export default function FindSchoolModal({ onClose }) {
 
     /* 4 — Curriculum */
     <div key="curriculum" className="flex flex-col items-center text-center">
-      <div className="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center mb-4 shadow-sm">
+      <div className="w-14 h-14 border border-gray-900/15 rounded-2xl flex items-center justify-center mb-4 shadow-sm">
         <BookOpen size={26} className="text-indigo-600" />
       </div>
-      <h2 className="text-xl font-extrabold text-gray-900 mb-1.5">Preferred curriculum?</h2>
+      <h2 className="text-xl font-medium text-gray-900 mb-1.5">Preferred curriculum?</h2>
       <p className="text-gray-400 text-sm mb-6">Select all that interest you</p>
       <div className="flex flex-wrap gap-2.5 justify-center">
         {CURRICULA.map(c => {
@@ -258,7 +258,7 @@ export default function FindSchoolModal({ onClose }) {
             <button key={c} type="button" onClick={() => toggleCurr(c)}
               className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-sm font-semibold border-2 transition-all ${
                 sel
-                  ? 'bg-green-600 text-white border-green-600 shadow-md shadow-green-200'
+                  ? 'bg-green-600 text-white border-green-600 shadow-md '
                   : 'bg-white text-gray-600 border-gray-200 hover:border-green-400 hover:bg-green-50'
               }`}>
               {sel && <Check size={13} />} {c}
@@ -282,7 +282,7 @@ export default function FindSchoolModal({ onClose }) {
   /* ── RENDER ──────────────────────────────────────────────── */
   return (
     <div className="fixed inset-0 z-60">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/60 " onClick={onClose} />
 
       {/* Bottom-sheet on mobile → centered card on sm+ */}
       <div className="absolute inset-x-0 bottom-0 sm:inset-0 sm:flex sm:items-center sm:justify-center sm:p-4">
@@ -306,11 +306,11 @@ export default function FindSchoolModal({ onClose }) {
             {/* Results header */}
             <div className="px-5 sm:px-6 pt-4 sm:pt-6 pb-4 border-b border-gray-100 shrink-0">
               <div className="flex items-center gap-3 mb-1">
-                <div className="w-9 h-9 bg-green-100 rounded-xl flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 border border-gray-900/15 rounded-xl flex items-center justify-center shrink-0">
                   <Search size={17} className="text-green-700" />
                 </div>
                 <div>
-                  <h2 className="font-extrabold text-gray-900 text-lg leading-tight">
+                  <h2 className="font-medium text-gray-900 text-lg leading-tight">
                     {resultsLoading ? 'Searching…' : `${resultsTotal} school${resultsTotal !== 1 ? 's' : ''} found`}
                   </h2>
                   <p className="text-xs text-gray-400">Based on your preferences</p>
@@ -358,7 +358,7 @@ export default function FindSchoolModal({ onClose }) {
                 <Link
                   to={`/?${buildParams().toString()}`}
                   onClick={onClose}
-                  className="flex items-center gap-1.5 text-sm font-bold text-white bg-green-700 px-4 py-2.5 rounded-xl hover:bg-green-800 transition shadow-sm">
+                  className="flex items-center gap-1.5 text-sm font-bold text-white bg-green-700 px-4 py-2.5 rounded-full hover:bg-green-800 transition shadow-sm">
                   View all {resultsTotal > 12 ? `${resultsTotal} ` : ''}schools <ArrowRight size={14} />
                 </Link>
               </div>
@@ -370,10 +370,10 @@ export default function FindSchoolModal({ onClose }) {
             <div className="flex-1 px-5 sm:px-8 pt-7 sm:pt-10 pb-4 overflow-y-auto">
               {isSummary ? (
                 <div className="flex flex-col items-center text-center">
-                  <div className="w-14 h-14 bg-green-50 rounded-2xl flex items-center justify-center mb-4 shadow-sm">
+                  <div className="w-14 h-14 border border-gray-900/15 rounded-2xl flex items-center justify-center mb-4 shadow-sm">
                     <Search size={26} className="text-green-600" />
                   </div>
-                  <h2 className="text-xl font-extrabold text-gray-900 mb-1.5">Your preferences</h2>
+                  <h2 className="text-xl font-medium text-gray-900 mb-1.5">Your preferences</h2>
                   <p className="text-gray-400 text-sm mb-5">Review and find schools matching your criteria</p>
 
                   {summaryItems.length === 0 ? (
@@ -398,7 +398,7 @@ export default function FindSchoolModal({ onClose }) {
                   )}
 
                   <button onClick={findSchools} disabled={resultsLoading}
-                    className="w-full flex items-center justify-center gap-2.5 bg-green-700 text-white py-4 rounded-2xl font-extrabold text-base hover:bg-green-800 active:scale-[0.98] transition shadow-lg shadow-green-200 disabled:opacity-70">
+                    className="w-full flex items-center justify-center gap-2.5 bg-green-700 text-white py-4 rounded-full font-extrabold text-base hover:bg-green-800 transition shadow-lg disabled:opacity-70">
                     {resultsLoading ? (
                       <>
                         <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -453,7 +453,7 @@ export default function FindSchoolModal({ onClose }) {
 
                   {/* Next / Finish */}
                   <button onClick={next}
-                    className="flex items-center gap-1 text-sm font-bold bg-green-700 text-white px-5 py-2.5 rounded-xl hover:bg-green-800 active:scale-95 transition shadow-sm">
+                    className="flex items-center gap-1 text-sm font-bold bg-green-700 text-white px-5 py-2.5 rounded-full hover:bg-green-800 transition shadow-sm">
                     {step === TOTAL - 1 ? 'Review' : 'Next'} <ChevronRight size={16} />
                   </button>
                 </div>

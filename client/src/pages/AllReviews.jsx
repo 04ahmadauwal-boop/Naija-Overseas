@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Star, Search, ChevronDown, MessageSquare } from 'lucide-react';
+import { Star, ChevronDown, MessageSquare } from 'lucide-react';
 import Pagination from '../components/Pagination';
 import api from '../utils/api';
+import PageHero, { HeroSearch } from '../components/PageHero';
 
 // Shown when no reviews exist in the database yet
 const STATIC_REVIEWS = [
@@ -71,13 +72,13 @@ function ReviewCard({ review }) {
 
   return (
     <div className="rounded-2xl p-4 sm:p-5 flex flex-col gap-2.5 sm:gap-3 border border-white/5 hover:border-emerald-900/60 transition-colors"
-      style={{ background: 'linear-gradient(135deg, #1a1a1a 0%, #222 100%)' }}>
+      style={{ background: '#1a1e1a' }}>
 
       {/* Header row */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
           <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shrink-0 flex items-center justify-center text-white text-xs font-extrabold shadow"
-            style={{ background: 'linear-gradient(135deg, #0d2918, #166534)' }}>
+            style={{ background: '#122d21' }}>
             {review.user?.profilePhoto
               ? <img src={review.user.profilePhoto} alt={name} className="w-full h-full object-cover rounded-xl" />
               : initials
@@ -106,7 +107,7 @@ function ReviewCard({ review }) {
             {review.school.state ? ` · ${review.school.state}` : ''}
           </Link>
         ) : <span />}
-        <span className="text-[9px] sm:text-[10px] text-gray-500 bg-white/5 px-2 py-0.5 rounded-full shrink-0 border border-white/10">
+        <span className="text-[9px] sm:text-[10px] text-gray-500 bg-white/5 px-2 py-0.5 rounded-sm shrink-0 border border-white/10">
           {review.category}
         </span>
       </div>
@@ -185,33 +186,14 @@ export default function AllReviews() {
   return (
     <div className="min-h-screen bg-white">
 
-      {/* ── HERO ──────────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #071a0e 0%, #0d2918 50%, #0f3d21 100%)', minHeight: 'clamp(240px, 40vw, 360px)' }}>
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_30%_50%,#10b981,transparent_60%)]" />
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_80%_20%,#34d399,transparent_50%)]" />
-
-        <div className="relative z-10 flex flex-col items-center justify-center text-center px-4 sm:px-6 py-10 sm:py-14 md:py-18" style={{ minHeight: 'clamp(240px, 40vw, 360px)' }}>
-          <p className="text-emerald-400 text-[10px] sm:text-xs font-bold uppercase tracking-widest mb-3">Education Naija &amp; Overseas</p>
-          <h1 className="text-xl sm:text-3xl md:text-4xl font-extrabold text-white mb-3 sm:mb-5 leading-tight max-w-xl">
-            Find Reviews. Make the Right Choice.
-          </h1>
-          <p className="text-white/50 text-xs sm:text-sm mb-5 sm:mb-7 max-w-md">Real experiences shared by parents and students across Nigeria and West Africa.</p>
-          {/* Search bar */}
-          <form onSubmit={handleSearch} className="w-full max-w-lg relative">
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search school reviews…"
-              className="w-full bg-white text-gray-900 rounded-full px-4 sm:px-5 py-3 sm:py-3.5 pr-12 sm:pr-14 text-sm focus:outline-none shadow-xl"
-            />
-            <button type="submit"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-9 sm:h-9 bg-emerald-600 rounded-full flex items-center justify-center hover:bg-emerald-500 transition">
-              <Search size={14} className="text-white" />
-            </button>
-          </form>
-        </div>
-      </div>
+      <PageHero
+        compact
+        label="Parent and student reviews"
+        title="What families say about their schools."
+        intro="Ratings on teaching, fees, facilities and more — written by parents and students across Nigeria and West Africa."
+      >
+        <HeroSearch id="review-search" value={searchInput} onChange={setSearchInput} onSubmit={handleSearch} placeholder="Search reviews by school name" label="Search reviews" />
+      </PageHero>
 
       {/* ── CONTENT ───────────────────────────────────────────────────── */}
       <div className="bg-gray-950 min-h-screen">
@@ -220,9 +202,9 @@ export default function AllReviews() {
           {/* Title row */}
           <div className="flex items-center justify-between gap-3 mb-4 sm:mb-6 flex-wrap">
             <div className="flex items-center gap-3 flex-wrap">
-              <h2 className="text-base sm:text-xl font-extrabold text-white">School Reviews</h2>
+              <h2 className="text-base sm:text-xl font-medium text-white">School Reviews</h2>
               {!loading && (
-                <span className="bg-emerald-500 text-white text-[10px] sm:text-xs font-bold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full">
+                <span className="bg-emerald-500 text-white text-[10px] sm:text-xs font-bold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-sm">
                   {displayTotal.toLocaleString()} Review{displayTotal !== 1 ? 's' : ''}
                 </span>
               )}
@@ -231,7 +213,7 @@ export default function AllReviews() {
             {/* Sort dropdown */}
             <div className="relative shrink-0">
               <button onClick={() => setSortOpen((o) => !o)}
-                className="flex items-center gap-1.5 sm:gap-2 border border-gray-700 text-gray-300 bg-gray-900 text-xs sm:text-sm px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl hover:bg-gray-800 transition">
+                className="flex items-center gap-1.5 sm:gap-2 border border-gray-700 text-gray-300 bg-gray-900 text-xs sm:text-sm px-3 sm:px-4 py-1.5 sm:py-2 rounded-full hover:bg-gray-800 transition">
                 {currentSortLabel} <ChevronDown size={13} className={`transition-transform ${sortOpen ? 'rotate-180' : ''}`} />
               </button>
               {sortOpen && (
@@ -251,7 +233,7 @@ export default function AllReviews() {
           <div className="flex gap-1.5 sm:gap-2 mb-4 sm:mb-6 overflow-x-auto scrollbar-hide pb-1">
             {CATEGORIES.map((c) => (
               <button key={c} onClick={() => setCategory(c)}
-                className={`text-[10px] sm:text-xs font-semibold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full border whitespace-nowrap transition shrink-0 ${
+                className={`text-[10px] sm:text-xs font-semibold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-sm border whitespace-nowrap transition shrink-0 ${
                   category === c
                     ? 'bg-emerald-500 text-white border-emerald-500'
                     : 'border-gray-700 text-gray-400 hover:border-gray-500 hover:text-gray-200'

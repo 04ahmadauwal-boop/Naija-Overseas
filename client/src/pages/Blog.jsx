@@ -2,10 +2,11 @@ import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import Pagination from '../components/Pagination';
 import {
-  BookOpen, Search, ArrowRight, Calendar, User, Clock, Eye,
+  BookOpen, ArrowRight, Calendar, User, Clock, Eye,
   TrendingUp, Tag, Flame, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import api from '../utils/api';
+import PageHero, { HeroSearch } from '../components/PageHero';
 import toast from 'react-hot-toast';
 
 const CATEGORIES = ['All', 'Study Tips', 'School Reviews', 'Study Abroad', 'Visa Guides', 'News'];
@@ -22,7 +23,7 @@ function CategoryBadge({ category, size = 'sm' }) {
   const meta = CAT_META[category] || { color: 'bg-gray-100 text-gray-600', icon: '📄' };
   return (
     <span className={`inline-flex items-center gap-1 font-semibold rounded-full px-2.5 py-0.5 ${size === 'sm' ? 'text-xs' : 'text-sm px-3 py-1'} ${meta.color}`}>
-      <span>{meta.icon}</span>{category}
+      {category}
     </span>
   );
 }
@@ -57,7 +58,7 @@ function TrendingBar({ posts }) {
     if (ref.current) ref.current.scrollBy({ left: dir * 300, behavior: 'smooth' });
   };
   return (
-    <div className="bg-linear-to-r from-green-950 to-green-900 text-white py-3">
+    <div className="bg-green-950 text-white py-3">
       <div className="max-w-7xl mx-auto px-4 flex items-center gap-3">
         <div className="flex items-center gap-1.5 shrink-0">
           <Flame size={14} className="text-orange-400" />
@@ -91,21 +92,21 @@ function FeaturedCard({ post }) {
       <div className="relative h-72 md:h-96">
         {post.coverImage ? (
           <img src={post.coverImage} alt={post.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700" />
         ) : (
-          <div className="w-full h-full bg-linear-to-br from-green-800 to-green-950 flex items-center justify-center">
-            <BookOpen className="text-green-600" size={64} />
+          <div className="w-full h-full bg-green-800 flex items-end p-6 sm:p-8">
+            <span className="font-display font-light text-[2.5rem] sm:text-[3.5rem] leading-none tracking-[-0.03em] text-white/85">{post.category || "Journal"}</span>
           </div>
         )}
-        <div className="absolute inset-0 bg-linear-to-t from-gray-950/95 via-gray-950/50 to-transparent" />
+        <div className="absolute inset-0 bg-linear-to-t from-black/95 via-black/50 to-transparent" />
         <div className="absolute top-5 left-5">
-          <span className="inline-flex items-center gap-1.5 bg-green-600/90 backdrop-blur-sm border border-green-500/50 text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 rounded-full shadow-lg">
+          <span className="inline-flex items-center gap-1.5 bg-green-600/90 border border-green-500/50 text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 rounded-sm shadow-lg">
             <TrendingUp size={10} /> Featured
           </span>
         </div>
         <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8">
           <CategoryBadge category={post.category} />
-          <h2 className="text-xl md:text-2xl lg:text-3xl font-extrabold text-white leading-tight mt-3 mb-3 group-hover:text-green-300 transition line-clamp-2">
+          <h2 className="text-xl md:text-2xl lg:text-3xl font-medium text-white leading-tight mt-3 mb-3 group-hover:text-green-300 transition line-clamp-2">
             {post.title}
           </h2>
           {post.excerpt && (
@@ -132,14 +133,14 @@ function FeaturedCard({ post }) {
 function PostCard({ post }) {
   return (
     <Link to={`/blog/${post.slug}`}
-      className="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col">
+      className="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden flex flex-col">
       <div className="relative h-44 bg-gray-100 overflow-hidden shrink-0">
         {post.coverImage ? (
           <img src={post.coverImage} alt={post.title}
-            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500" />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-linear-to-br from-gray-100 to-gray-200">
-            <BookOpen className="text-gray-300" size={36} />
+          <div className="w-full h-full flex items-end p-4 bg-paper-deep">
+            <span className="font-display text-[1.6rem] leading-none tracking-[-0.02em] text-gray-900/70">{post.category || "Journal"}</span>
           </div>
         )}
         <div className="absolute inset-0 bg-linear-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition" />
@@ -157,7 +158,7 @@ function PostCard({ post }) {
         {post.tags?.length > 0 && (
           <div className="flex flex-wrap gap-1 mt-2.5">
             {post.tags.slice(0, 2).map((t) => (
-              <span key={t} className="inline-flex items-center gap-0.5 text-[10px] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">
+              <span key={t} className="inline-flex items-center gap-0.5 text-[10px] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-sm">
                 <Tag size={8} />{t}
               </span>
             ))}
@@ -214,67 +215,30 @@ export default function Blog() {
   return (
     <div className="min-h-screen bg-gray-50">
 
-      {/* ── HERO ─────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden" style={{ minHeight: '340px' }}>
-        <div className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=1920&q=80')" }} />
-        <div className="absolute inset-0 bg-linear-to-b from-gray-950/85 via-gray-950/70 to-gray-950/85" />
-        <div className="absolute inset-0 opacity-[0.04]"
-          style={{ backgroundImage: 'radial-gradient(circle,white 1px,transparent 1px)', backgroundSize: '24px 24px' }} />
-
-        <div className="relative max-w-3xl mx-auto px-4 text-center py-16">
-          <div className="inline-flex items-center gap-2 bg-green-500/15 backdrop-blur-sm border border-green-500/25 text-green-300 text-[10px] font-bold uppercase tracking-[0.18em] px-4 py-1.5 rounded-full mb-5">
-            <BookOpen size={10} /> Education Insights for West Africa
-          </div>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white mb-3 tracking-tight leading-[1.1]">
-            Learn. Explore. <span className="text-green-400">Succeed.</span>
-          </h1>
-          <p className="text-white/55 text-sm md:text-base mb-7 max-w-lg mx-auto leading-relaxed">
-            Expert guides, school rankings, study abroad tips and visa information for students across West Africa.
-          </p>
-
-          <form onSubmit={(e) => { e.preventDefault(); fetchPosts(1); }}
-            className="flex max-w-lg mx-auto gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={15} />
-              <input value={search} onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search articles, schools, visa tips..."
-                className="w-full pl-10 pr-4 py-3.5 rounded-xl bg-white/95 backdrop-blur-sm text-gray-900 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 shadow-xl" />
-            </div>
-            <button type="submit"
-              className="bg-green-600 hover:bg-green-500 text-white px-5 rounded-xl text-sm font-bold transition shadow-xl whitespace-nowrap">
-              Search
-            </button>
-          </form>
-
-          {/* Stats row */}
-          <div className="flex items-center justify-center gap-6 mt-7 text-white/35 text-[11px]">
-            <span className="flex items-center gap-1.5"><BookOpen size={11} /> 500+ Articles</span>
-            <span className="w-1 h-1 rounded-full bg-white/20" />
-            <span>5 Categories</span>
-            <span className="w-1 h-1 rounded-full bg-white/20" />
-            <span>Weekly Updates</span>
-          </div>
-        </div>
-      </section>
+      <PageHero
+        compact
+        label="Journal"
+        title="Guides for choosing schools and applying abroad."
+        intro="School rankings, admission calendars, study abroad advice and visa guides for families across West Africa."
+      >
+        <HeroSearch id="blog-search" value={search} onChange={setSearch} onSubmit={() => fetchPosts(1)} placeholder="Search articles, schools, visa tips" label="Search articles" />
+      </PageHero>
 
       {/* ── TRENDING BAR ─────────────────────────────────────────────── */}
       <TrendingBar posts={trending} />
 
       {/* ── CATEGORY TABS ────────────────────────────────────────────── */}
-      <div className="border-b border-gray-100 bg-white/95 backdrop-blur-sm sticky top-16 z-40 shadow-sm">
+      <div className="border-b border-gray-100 bg-white/95 sticky top-16 z-40 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto py-2.5 scrollbar-hide">
           {CATEGORIES.map((cat) => {
             const active = (cat === 'All' && !category) || cat === category;
-            const meta = CAT_META[cat];
             return (
               <button key={cat} onClick={() => setCategory(cat === 'All' ? '' : cat)}
-                className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs whitespace-nowrap transition font-semibold ${
+                className={`flex items-center gap-1.5 px-4 py-1.5 rounded-sm text-xs whitespace-nowrap transition font-semibold ${
                   active
                     ? 'bg-green-700 text-white shadow-md ring-2 ring-green-700/20'
                     : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800'
                 }`}>
-                {meta && <span className="text-sm">{meta.icon}</span>}
                 {cat}
               </button>
             );
@@ -314,7 +278,7 @@ export default function Blog() {
               <>
                 <div className="flex items-center gap-3">
                   <div className="w-1 h-5 rounded-full bg-green-600 shrink-0" />
-                  <h2 className="text-base font-extrabold text-gray-900">
+                  <h2 className="text-base font-medium text-gray-900">
                     {category ? `More ${category} Articles` : 'More Articles'}
                   </h2>
                   <div className="flex-1 h-px bg-gray-100" />
@@ -338,7 +302,7 @@ export default function Blog() {
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center gap-3 mb-5">
             <Flame className="text-orange-500" size={18} />
-            <h2 className="text-base font-extrabold text-gray-900">Explore by Topic</h2>
+            <h2 className="text-base font-medium text-gray-900">Explore by Topic</h2>
           </div>
           <div className="flex flex-wrap gap-3">
             {[
@@ -357,29 +321,6 @@ export default function Blog() {
         </div>
       </section>
 
-      {/* ── NEWSLETTER CTA ───────────────────────────────────────────── */}
-      <section className="relative py-16 px-4 overflow-hidden"
-        style={{ background: 'linear-gradient(135deg,#021a0e 0%,#064e3b 100%)' }}>
-        <div className="absolute inset-0 opacity-[0.04]"
-          style={{ backgroundImage: 'radial-gradient(circle,white 1px,transparent 1px)', backgroundSize: '24px 24px' }} />
-        <div className="relative max-w-2xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 bg-green-900/50 border border-green-700/40 text-green-300 text-[11px] font-bold uppercase tracking-widest px-4 py-2 rounded-full mb-5">
-            <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" /> Weekly Newsletter
-          </div>
-          <h2 className="text-2xl md:text-3xl font-extrabold text-white mb-3">Stay ahead with education insights</h2>
-          <p className="text-green-300/70 mb-8 text-sm leading-relaxed">
-            Join 5,000+ parents and students receiving our weekly education newsletter — school rankings, visa tips, scholarship alerts.
-          </p>
-          <div className="flex max-w-md mx-auto gap-2">
-            <input type="email" placeholder="Enter your email address"
-              className="flex-1 px-4 py-3.5 rounded-xl bg-green-900/50 border border-green-700 text-white placeholder-green-600 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
-            <button className="bg-green-500 hover:bg-green-400 text-white font-bold px-6 py-3.5 rounded-xl transition text-sm whitespace-nowrap shadow-lg">
-              Subscribe →
-            </button>
-          </div>
-          <p className="text-green-800 text-xs mt-3">No spam. Unsubscribe anytime.</p>
-        </div>
-      </section>
     </div>
   );
 }

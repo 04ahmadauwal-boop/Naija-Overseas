@@ -1,17 +1,31 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import {
-  Star, MapPin, CheckCircle, Clock, Users, ArrowLeft,
-  BookOpen, GraduationCap, Award, Video, MessageSquare,
-  Shield, User, Search, Zap, TrendingUp, Monitor, Globe,
-  CalendarDays, ChevronLeft, ChevronRight, Info,
-} from 'lucide-react';
+import { Star, CheckCircle, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
+import VideoTile from '../components/VideoTile';
+import { pillPrimary, pillMarigold, textLink } from '../components/Editorial';
 
 const DAY_ABBR = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTH_ABBR = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const FULL_DAY   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const FULL_MONTH = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+// YouTube ID of a real "how tutoring works" explainer. Left empty on purpose: the
+// previous ID ('hT_nvWreIhg') pointed at an unrelated music video. The tile shows once set.
+const HOW_IT_WORKS_VIDEO_ID = '';
+
+const LEVEL_LABELS = {
+  primary: 'Primary school', jss: 'Junior secondary (JSS)', sss: 'Senior secondary (SSS)',
+  waec: 'WAEC preparation', jamb: 'JAMB / UTME', neco: 'NECO preparation', gcse: 'GCSE / IGCSE',
+  'a-level': 'A-Level', ib: 'IB Programme', sat: 'SAT / ACT', university: 'University', adult: 'Adult learners',
+};
+const levelLabel = (l) => LEVEL_LABELS[String(l).toLowerCase()] || l;
+const lowerFirst = (t) => (t ? t.charAt(0).toLowerCase() + t.slice(1) : t);
+
+const eyebrow = 'text-[12px] font-semibold uppercase tracking-[0.16em] text-gray-600';
+const field = 'w-full border border-gray-900/30 bg-white px-3 text-[15px] text-gray-900';
 
 function getWeekDates(offset = 0) {
   return Array.from({ length: 7 }, (_, i) => {
@@ -25,193 +39,162 @@ function fmt(date) {
   return date.toISOString().split('T')[0];
 }
 
-const FULL_DAY   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const FULL_MONTH = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function formatTime(utc) {
+  const d = new Date(utc);
+  let h = d.getHours();
+  const m = d.getMinutes();
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${h}:${String(m).padStart(2, '0')} ${ampm}`;
+}
+
+/** Section block inside the profile column: ruled serif heading + content. */
+function Block({ title, aside, children }) {
+  return (
+    <section className="pt-12 sm:pt-14">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pb-4 border-b border-gray-900">
+        <h2 className="font-display font-light text-[2rem] sm:text-[2.4rem] leading-none tracking-[-0.03em] text-gray-900">
+          {title} <span className="text-gray-400" aria-hidden="true">/</span>
+        </h2>
+        {aside}
+      </div>
+      <div className="mt-6">{children}</div>
+    </section>
+  );
+}
+
+function Stars({ rating, size = 14, interactive = false, onChange }) {
+  const [hover, setHover] = useState(0);
+  if (interactive) {
+    return (
+      <div className="flex items-center gap-1" role="radiogroup" aria-label="Rating">
+        {[1, 2, 3, 4, 5].map(n => (
+          <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} star${n > 1 ? 's' : ''}`}
+            onClick={() => onChange?.(n)} onMouseEnter={() => setHover(n)} onMouseLeave={() => setHover(0)}
+            className="w-10 h-10 flex items-center justify-center">
+            <Star size={size} className={n <= (hover || rating) ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300 fill-gray-300'} />
+          </button>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-0.5" aria-label={`${rating} out of 5`}>
+      {[1, 2, 3, 4, 5].map(n => (
+        <Star key={n} size={size} aria-hidden="true"
+          className={n <= Math.round(rating) ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300 fill-gray-300'} />
+      ))}
+    </span>
+  );
+}
 
 function AvailabilitySection({ tutorId, trialDurationMins, bookUrl }) {
   const [weekOffset, setWeekOffset] = useState(0);
-  const [slots, setSlots]           = useState({});
-  const [loading, setLoading]       = useState(true);
+  const [slots, setSlots] = useState({});
+  const [loading, setLoading] = useState(true);
   const [selectedIdx, setSelectedIdx] = useState(0);
 
   const weekDates = getWeekDates(weekOffset);
-  const today     = fmt(new Date());
+  const today = fmt(new Date());
 
   const rangeLabel = (() => {
     const s = weekDates[0], e = weekDates[6];
-    const sameMonth = s.getMonth() === e.getMonth();
-    return sameMonth
-      ? `${FULL_MONTH[s.getMonth()]} ${s.getDate()} – ${e.getDate()}, ${e.getFullYear()}`
-      : `${FULL_MONTH[s.getMonth()].slice(0,3)} ${s.getDate()} – ${FULL_MONTH[e.getMonth()].slice(0,3)} ${e.getDate()}, ${e.getFullYear()}`;
+    return s.getMonth() === e.getMonth()
+      ? `${FULL_MONTH[s.getMonth()]} ${s.getDate()}–${e.getDate()}, ${e.getFullYear()}`
+      : `${MONTH_ABBR[s.getMonth()]} ${s.getDate()} – ${MONTH_ABBR[e.getMonth()]} ${e.getDate()}, ${e.getFullYear()}`;
   })();
 
-  const fetchSlots = useCallback(async () => {
+  // Load one week of slots whenever the tutor or the week changes.
+  useEffect(() => {
+    let cancelled = false;
     setLoading(true);
-    const results = await Promise.all(
-      weekDates.map(d =>
+    Promise.all(
+      getWeekDates(weekOffset).map(d =>
         api.get(`/schedule/slots/${tutorId}?date=${fmt(d)}`)
           .then(({ data }) => ({ date: fmt(d), slots: data.slots || [] }))
           .catch(() => ({ date: fmt(d), slots: [] }))
       )
-    );
-    const map = {};
-    results.forEach(({ date, slots: s }) => { map[date] = s; });
-    setSlots(map);
-    setLoading(false);
-  });
+    ).then((results) => {
+      if (cancelled) return;
+      const map = {};
+      results.forEach(({ date, slots: s }) => { map[date] = s; });
+      setSlots(map);
+      setLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [tutorId, weekOffset]);
 
-  useEffect(() => { fetchSlots(); }, [fetchSlots]);
-
-  const formatTime = (utc) => {
-    const d = new Date(utc);
-    let h = d.getHours(), m = d.getMinutes();
-    const ampm = h >= 12 ? 'PM' : 'AM';
-    h = h % 12 || 12;
-    return `${h}:${String(m).padStart(2,'0')} ${ampm}`;
-  };
-
-  const daySlots    = (date) => slots[fmt(date)] || [];
-  const hasAvail    = (date) => daySlots(date).some(s => !s.booked);
-  const hasAny      = weekDates.some(d => daySlots(d).length > 0);
-
-  const selDate     = weekDates[selectedIdx];
-  const selKey      = fmt(selDate);
-  const selSlots    = slots[selKey] || [];
-  const selLabel    = `${FULL_DAY[selDate.getDay()]}, ${FULL_MONTH[selDate.getMonth()]} ${selDate.getDate()}`;
+  const daySlots = (date) => slots[fmt(date)] || [];
+  const hasAny = weekDates.some(d => daySlots(d).length > 0);
+  const selDate = weekDates[selectedIdx];
+  const selSlots = daySlots(selDate);
+  const selLabel = `${FULL_DAY[selDate.getDay()]}, ${FULL_MONTH[selDate.getMonth()]} ${selDate.getDate()}`;
+  const moveWeek = (delta) => { setWeekOffset(w => Math.max(0, w + delta)); setSelectedIdx(0); };
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+    <div>
+      {trialDurationMins && (
+        <p className="mb-5 text-[15px] text-gray-700">Pick a time for your {trialDurationMins}-minute first session. Times are shown in your local time zone.</p>
+      )}
 
-      {/* Header */}
-      <div className="px-4 sm:px-6 pt-5 pb-4 border-b border-gray-50">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-bold text-gray-900 text-base sm:text-lg flex items-center gap-2">
-            <CalendarDays size={17} className="text-green-600 shrink-0" />
-            Availability
-          </h2>
-          <Link to={bookUrl}
-            className="text-xs font-semibold text-green-700 hover:underline shrink-0">
-            View full schedule →
-          </Link>
-        </div>
-
-        {trialDurationMins && (
-          <div className="mt-3 flex items-center gap-2 bg-green-50 border border-green-100 rounded-xl px-3 py-2.5 text-xs text-green-800 font-medium">
-            <Info size={13} className="shrink-0 text-green-600" />
-            Choose a date &amp; time for your {trialDurationMins}-minute trial session
-          </div>
-        )}
-      </div>
-
-      {/* Week navigation */}
-      <div className="px-4 sm:px-6 py-3 flex items-center justify-between gap-2 border-b border-gray-50">
-        <button
-          onClick={() => { setWeekOffset(w => Math.max(0, w - 1)); setSelectedIdx(0); }}
-          disabled={weekOffset === 0}
-          className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-gray-50 hover:border-gray-300 disabled:opacity-25 disabled:cursor-not-allowed transition"
-        >
-          <ChevronLeft size={15} />
+      <div className="flex items-center justify-between gap-3">
+        <button type="button" onClick={() => moveWeek(-1)} disabled={weekOffset === 0} aria-label="Previous week"
+          className="w-11 h-11 rounded-full border border-gray-900/25 flex items-center justify-center text-gray-900 hover:border-gray-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+          <ChevronLeft size={17} />
         </button>
-        <span className="text-sm font-bold text-gray-700 tracking-tight">{rangeLabel}</span>
-        <button
-          onClick={() => { setWeekOffset(w => w + 1); setSelectedIdx(0); }}
-          className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-gray-50 hover:border-gray-300 transition"
-        >
-          <ChevronRight size={15} />
+        <span className="text-[15px] font-semibold text-gray-900" aria-live="polite">{rangeLabel}</span>
+        <button type="button" onClick={() => moveWeek(1)} aria-label="Next week"
+          className="w-11 h-11 rounded-full border border-gray-900/25 flex items-center justify-center text-gray-900 hover:border-gray-900 transition-colors">
+          <ChevronRight size={17} />
         </button>
       </div>
 
-      {/* Day strip — horizontally scrollable, large tap targets */}
-      <div className="px-3 sm:px-5 py-3 border-b border-gray-50">
-        <div className="grid grid-cols-7 gap-1.5">
-          {weekDates.map((d, i) => {
-            const key       = fmt(d);
-            const isToday   = key === today;
-            const hasFree   = hasAvail(d);
-            const hasSome   = daySlots(d).length > 0;
-            const isSelected = selectedIdx === i;
-            return (
-              <button
-                key={i}
-                onClick={() => setSelectedIdx(i)}
-                className={`relative flex flex-col items-center gap-0.5 pt-2.5 pb-2 rounded-2xl border-2 transition-all duration-150 select-none ${
-                  isSelected
-                    ? 'bg-green-700 border-green-700 text-white shadow-md'
-                    : hasFree
-                    ? 'border-gray-200 bg-white hover:border-green-400 hover:bg-green-50 text-gray-800'
-                    : hasSome
-                    ? 'border-gray-100 bg-gray-50 text-gray-400'
-                    : 'border-gray-100 bg-gray-50 text-gray-300'
-                }`}
-              >
-                {/* Today ring */}
-                {isToday && !isSelected && (
-                  <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-green-500" />
-                )}
-                {/* Available dot */}
-                {hasFree && !isSelected && !isToday && (
-                  <span className="w-1 h-1 rounded-full bg-green-400 mb-0.5" />
-                )}
-                <span className={`text-[10px] font-bold uppercase tracking-widest leading-none ${isSelected ? 'text-green-200' : 'text-gray-400'}`}>
-                  {DAY_ABBR[d.getDay()]}
-                </span>
-                <span className="text-lg font-black leading-none mt-0.5">{d.getDate()}</span>
-                <span className={`text-[9px] font-medium leading-none ${isSelected ? 'text-green-300' : 'text-gray-400'}`}>
-                  {MONTH_ABBR[d.getMonth()]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+      <div className="mt-4 grid grid-cols-7 border-t border-l border-gray-900/15">
+        {weekDates.map((d, i) => {
+          const key = fmt(d);
+          const free = daySlots(d).some(s => !s.booked);
+          const on = selectedIdx === i;
+          return (
+            <button key={key} type="button" onClick={() => setSelectedIdx(i)} aria-pressed={on}
+              aria-label={`${FULL_DAY[d.getDay()]} ${d.getDate()} ${FULL_MONTH[d.getMonth()]}${free ? ', times available' : ''}`}
+              className={`relative flex flex-col items-center py-3 border-r border-b border-gray-900/15 transition-colors ${
+                on ? 'bg-gray-900 text-white' : free ? 'bg-white text-gray-900 hover:bg-paper-deep' : 'text-gray-400'
+              }`}>
+              <span className={`text-[11px] font-semibold uppercase tracking-[0.12em] ${on ? 'text-white/70' : ''}`}>{DAY_ABBR[d.getDay()]}</span>
+              <span className="mt-1 font-display text-[1.5rem] leading-none tabular-nums">{d.getDate()}</span>
+              <span className={`mt-1.5 w-1.5 h-1.5 rounded-full ${free ? (on ? 'bg-yellow-400' : 'bg-green-700') : 'bg-transparent'}`} aria-hidden="true" />
+              {key === today && <span className="sr-only">(today)</span>}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Slots panel */}
-      <div className="px-4 sm:px-6 py-4 min-h-40">
+      <div className="mt-6 min-h-32">
         {loading ? (
-          <div className="grid grid-cols-3 gap-2">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-10 rounded-xl bg-gray-100 animate-pulse" />
-            ))}
+          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2" aria-busy="true">
+            {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-12 skeleton-shimmer" />)}
           </div>
         ) : !hasAny ? (
-          <div className="flex flex-col items-center justify-center py-8 gap-2 text-center">
-            <CalendarDays size={28} className="text-gray-200" />
-            <p className="text-sm font-semibold text-gray-400">No availability this week</p>
-            <button
-              onClick={() => { setWeekOffset(w => w + 1); setSelectedIdx(0); }}
-              className="text-xs text-green-600 font-bold hover:underline mt-1"
-            >
-              Check next week →
-            </button>
+          <div className="py-4">
+            <p className="text-[16px] text-gray-800">No open times this week.</p>
+            <button type="button" onClick={() => moveWeek(1)} className={`${textLink} text-gray-900`}>Check next week</button>
           </div>
         ) : (
           <>
-            <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">
-              {selLabel}
-            </p>
-
+            <p className={`${eyebrow} mb-3`}>{selLabel}</p>
             {selSlots.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-6 gap-1.5 text-center">
-                <p className="text-sm text-gray-400 font-medium">No slots on this day</p>
-                <p className="text-xs text-gray-300">Try another day or check next week</p>
-              </div>
+              <p className="py-2 text-[15px] text-gray-600">No times on this day. Try another day.</p>
             ) : (
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                {selSlots.map((slot, i) =>
+                {selSlots.map((slot) =>
                   slot.booked ? (
-                    <div key={i}
-                      className="flex flex-col items-center justify-center text-center border border-dashed border-gray-200 rounded-xl py-2.5 px-1 cursor-not-allowed select-none"
-                    >
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-300 leading-none">
-                        Booked
-                      </span>
-                      <span className="text-xs font-semibold text-gray-300 mt-1 leading-none">
-                        {formatTime(slot.utc)}
-                      </span>
-                    </div>
+                    <span key={slot.utc} className="h-12 flex flex-col items-center justify-center border border-dashed border-gray-900/20 text-gray-400 select-none">
+                      <span className="text-[13px] line-through">{formatTime(slot.utc)}</span>
+                      <span className="text-[11px]">Booked</span>
+                    </span>
                   ) : (
-                    <Link key={i} to={bookUrl}
-                      className="flex items-center justify-center text-center text-sm font-bold text-gray-800 border-2 border-gray-200 rounded-xl py-2.5 px-1 hover:border-green-500 hover:bg-green-50 hover:text-green-800 active:scale-95 transition-all duration-100">
+                    <Link key={slot.utc} to={bookUrl}
+                      className="h-12 flex items-center justify-center border border-gray-900/30 bg-white text-[15px] font-semibold text-gray-900 tabular-nums hover:bg-gray-900 hover:text-white hover:border-gray-900 transition-colors">
                       {formatTime(slot.utc)}
                     </Link>
                   )
@@ -222,36 +205,10 @@ function AvailabilitySection({ tutorId, trialDurationMins, bookUrl }) {
         )}
       </div>
 
-      {/* Footer CTA */}
-      <div className="px-4 sm:px-6 pb-5">
-        <Link to={bookUrl}
-          className="block w-full text-center bg-green-700 hover:bg-green-800 active:scale-[.99] text-white font-extrabold text-sm py-3.5 rounded-xl transition shadow-sm">
-          Book a Session →
-        </Link>
+      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <Link to={bookUrl} className={pillPrimary}>Book a session <ArrowRight size={16} aria-hidden="true" /></Link>
+        <Link to={bookUrl} className={`${textLink} text-gray-900`}>See the full schedule</Link>
       </div>
-
-    </div>
-  );
-}
-
-const HOW_IT_WORKS_VIDEO_ID = 'hT_nvWreIhg';
-
-function Stars({ rating, size = 14, interactive = false, onChange }) {
-  const [hover, setHover] = useState(0);
-  return (
-    <div className="flex items-center gap-0.5">
-      {[1, 2, 3, 4, 5].map(n => (
-        <Star key={n} size={size}
-          onClick={() => interactive && onChange?.(n)}
-          onMouseEnter={() => interactive && setHover(n)}
-          onMouseLeave={() => interactive && setHover(0)}
-          className={`${interactive ? 'cursor-pointer' : ''} transition-colors ${
-            n <= (hover || Math.round(rating))
-              ? 'text-yellow-400 fill-yellow-400'
-              : 'text-gray-200 fill-gray-200'
-          }`}
-        />
-      ))}
     </div>
   );
 }
@@ -260,13 +217,14 @@ export default function TutorDetail() {
   const { id } = useParams();
   const { user } = useAuth();
 
-  const [tutor, setTutor]               = useState(null);
-  const [reviews, setReviews]           = useState([]);
-  const [loading, setLoading]           = useState(true);
-  const [notFound, setNotFound]         = useState(false);
+  const [tutor, setTutor] = useState(null);
+  const [reviews, setReviews] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
   const [showReviewForm, setShowReviewForm] = useState(false);
-  const [reviewForm, setReviewForm]     = useState({ rating: 5, comment: '', subject: '' });
-  const [submitting, setSubmitting]     = useState(false);
+  const [reviewForm, setReviewForm] = useState({ rating: 5, comment: '', subject: '' });
+  const [submitting, setSubmitting] = useState(false);
+  const [playVideo, setPlayVideo] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -301,562 +259,349 @@ export default function TutorDetail() {
 
   /* ── Loading / 404 ────────────────────────────────────────────── */
   if (loading) return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="text-center">
-        <div className="w-12 h-12 border-4 border-green-200 border-t-green-600 rounded-full animate-spin mx-auto mb-4" />
-        <p className="text-gray-500 text-sm">Loading tutor profile…</p>
+    <div className="min-h-screen bg-paper" aria-busy="true">
+      <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 py-16 grid sm:grid-cols-[9rem_1fr] gap-8">
+        <div className="w-28 h-28 sm:w-36 sm:h-36 skeleton-shimmer" />
+        <div className="space-y-4">
+          <div className="h-12 w-2/3 skeleton-shimmer" />
+          <div className="h-5 w-1/2 skeleton-shimmer" />
+          <div className="h-5 w-1/3 skeleton-shimmer" />
+        </div>
       </div>
+      <p className="sr-only">Loading tutor profile…</p>
     </div>
   );
 
   if (notFound) return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <div className="text-center max-w-sm">
-        <GraduationCap size={40} className="text-gray-300 mx-auto mb-4" />
-        <h2 className="font-bold text-gray-700 text-xl mb-2">Tutor not found</h2>
-        <p className="text-gray-400 text-sm mb-6">This profile may have been removed or doesn't exist.</p>
-        <Link to="/find-tutoring" className="bg-green-700 text-white font-bold px-6 py-3 rounded-xl hover:bg-green-800 transition text-sm">
-          ← Back to Tutors
-        </Link>
+    <div className="min-h-[70vh] bg-paper flex items-center">
+      <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 w-full">
+        <p className={eyebrow}>Tutors</p>
+        <h1 className="mt-4 font-display font-light text-[2.6rem] sm:text-[3.6rem] leading-[0.98] tracking-[-0.035em] text-gray-900">Tutor not found.</h1>
+        <p className="mt-4 text-[17px] text-gray-700 max-w-[46ch]">This profile may have been removed, or the link is wrong.</p>
+        <Link to="/find-tutoring" className={`mt-8 ${pillPrimary}`}>Browse all tutors <ArrowRight size={16} aria-hidden="true" /></Link>
       </div>
     </div>
   );
 
   /* ── Derived values ───────────────────────────────────────────── */
-  const name      = tutor.displayName || tutor.user?.name || 'Tutor';
-  const initials  = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
-  const since     = tutor.user?.createdAt
+  const name = tutor.displayName || tutor.user?.name || 'Tutor';
+  const firstName = name.split(' ')[0];
+  const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+  const since = tutor.user?.createdAt
     ? new Date(tutor.user.createdAt).toLocaleDateString('en-NG', { month: 'short', year: 'numeric' })
     : null;
+  const discount = tutor.trialDiscountPercent ?? 50;
+  const trialMins = tutor.trialDurationMins || 30;
   const trialPrice = tutor.hourlyRateNaira > 0
-    ? Math.round(tutor.hourlyRateNaira * (1 - (tutor.trialDiscountPercent ?? 50) / 100) * ((tutor.trialDurationMins || 60) / 60))
+    ? Math.round(tutor.hourlyRateNaira * (1 - discount / 100) * ((tutor.trialDurationMins || 60) / 60))
     : null;
+  const bookUrl = `/book/${id}`;
+  const modes = (tutor.teachingMode || []).map(m => (m === 'in-person' ? 'In person' : m === 'online' ? 'Online' : m));
+  const place = [tutor.city, tutor.state, tutor.country].filter(Boolean).join(', ');
+
+  const facts = [
+    modes.length > 0 && ['Lessons', modes.join(' and ')],
+    place && ['Based in', place],
+    tutor.languages?.length > 0 && ['Teaches in', tutor.languages.join(', ')],
+    tutor.responseTime && ['Usually replies', lowerFirst(tutor.responseTime)],
+    since && ['On the platform since', since],
+  ].filter(Boolean);
+
+  const stats = [
+    tutor.reviewCount > 0 && { value: tutor.rating.toFixed(1), label: `${tutor.reviewCount} review${tutor.reviewCount !== 1 ? 's' : ''}` },
+    tutor.yearsExperience > 0 && { value: tutor.yearsExperience, label: `year${tutor.yearsExperience !== 1 ? 's' : ''} teaching` },
+    tutor.totalSessions > 0 && { value: tutor.totalSessions, label: 'sessions taught' },
+  ].filter(Boolean);
+
+  const rates = [
+    tutor.trialAvailable && {
+      label: 'First session',
+      value: trialPrice ? `₦${trialPrice.toLocaleString()}` : `${discount}% off`,
+      note: `${trialMins} minutes · ${discount}% off`,
+      highlight: true,
+    },
+    tutor.hourlyRateNaira > 0 && { label: 'One-to-one', value: `₦${tutor.hourlyRateNaira.toLocaleString()}`, note: 'per hour' },
+    tutor.groupRateNaira > 0 && { label: 'Group', value: `₦${tutor.groupRateNaira.toLocaleString()}`, note: 'per person, per hour' },
+  ].filter(Boolean);
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-24 lg:pb-0">
+    <div className="min-h-screen bg-paper pb-24 lg:pb-0">
 
       {/* ── STICKY MOBILE BOOKING BAR ─────────────────────────────── */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-white border-t border-gray-100 shadow-2xl">
-        <div className="px-4 py-3 flex items-center gap-3">
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-white border-t border-gray-900">
+        <div className="px-5 py-3 flex items-center gap-4">
           <div className="flex-1 min-w-0">
             {tutor.hourlyRateNaira > 0 ? (
-              <p className="font-extrabold text-gray-900 text-base leading-none">
-                ₦{tutor.hourlyRateNaira.toLocaleString()}<span className="text-xs font-normal text-gray-400 ml-1">/hr</span>
+              <p className="font-display text-[1.4rem] leading-none tabular-nums text-gray-900">
+                ₦{tutor.hourlyRateNaira.toLocaleString()}<span className="font-sans text-[13px] text-gray-600"> / hr</span>
               </p>
             ) : (
-              <p className="text-sm text-gray-500 font-semibold">Rate on request</p>
+              <p className="text-[14px] text-gray-700">Rate on request</p>
             )}
-            {tutor.trialAvailable && (
-              <p className="text-[11px] text-green-600 font-bold mt-0.5">
-                {tutor.trialDiscountPercent ?? 50}% off first session
-              </p>
-            )}
+            {tutor.trialAvailable && <p className="mt-1 text-[12px] font-semibold text-green-700">{discount}% off the first session</p>}
           </div>
-          <Link to={`/book/${id}`}
-            className="shrink-0 bg-green-700 hover:bg-green-800 active:scale-95 text-white font-extrabold text-sm px-5 py-3 rounded-xl transition shadow-lg">
-            Book Session →
+          <Link to={bookUrl} className="shrink-0 inline-flex items-center gap-2 h-12 px-5 rounded-full bg-gray-900 text-white text-[15px] font-semibold hover:bg-green-700 transition-colors">
+            Book session <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </div>
       </div>
 
-      {/* ── BREADCRUMB ────────────────────────────────────────────── */}
-      <div className="bg-white border-b border-gray-100">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-2 text-sm overflow-hidden">
-          <Link to="/find-tutoring"
-            className="flex items-center gap-1.5 text-gray-500 hover:text-green-700 transition font-medium shrink-0">
-            <ArrowLeft size={14} /> Tutors
-          </Link>
-          <span className="text-gray-300 shrink-0">/</span>
-          <span className="text-gray-700 font-semibold truncate">{name}</span>
-        </div>
-      </div>
+      {/* ── HEADER ────────────────────────────────────────────────── */}
+      <header className="border-b border-gray-900/10">
+        <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-12 sm:pb-16">
+          <nav aria-label="Breadcrumb" className={eyebrow}>
+            <Link to="/find-tutoring" className="underline underline-offset-4 decoration-1 hover:text-gray-900">Tutors</Link>
+            <span className="mx-2 text-gray-400" aria-hidden="true">/</span>
+            <span className="text-gray-900" aria-current="page">{name}</span>
+          </nav>
 
-      {/* ── PAGE BODY ─────────────────────────────────────────────── */}
-      <div className="max-w-6xl mx-auto px-4 py-5 sm:py-8 lg:grid lg:grid-cols-3 lg:gap-8 lg:items-start">
-
-        {/* ════════════════════════════════════════════════════════════
-            LEFT COLUMN
-        ════════════════════════════════════════════════════════════ */}
-        <div className="lg:col-span-2 space-y-4">
-
-          {/* ── PROFILE HERO CARD ─────────────────────────────────── */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-
-            {/* Banner */}
-            <div className="bg-linear-to-r from-green-800 to-emerald-700 h-20 sm:h-28 relative" />
-
-            {/* Avatar — overlapping banner */}
-            <div className="px-4 sm:px-6">
-              <div className="-mt-10 sm:-mt-14 mb-3 sm:mb-4 flex items-end justify-between gap-3">
-                <div className="relative shrink-0">
-                  {tutor.profilePhoto ? (
-                    <img src={tutor.profilePhoto} alt={name}
-                      className="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl object-cover border-4 border-white shadow-lg" />
-                  ) : (
-                    <div className="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl bg-green-700 flex items-center justify-center text-white text-2xl sm:text-4xl font-extrabold border-4 border-white shadow-lg">
-                      {initials}
-                    </div>
-                  )}
-                  {tutor.isVerified && (
-                    <div className="absolute -bottom-1 -right-1 w-6 h-6 sm:w-7 sm:h-7 bg-green-500 rounded-full flex items-center justify-center border-2 border-white shadow">
-                      <CheckCircle size={12} className="text-white" />
-                    </div>
-                  )}
-                </div>
-
-              </div>
-
-              {/* Name + verified */}
-              <div className="mb-2">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 leading-tight">{name}</h1>
-                  {tutor.isVerified && (
-                    <span className="inline-flex items-center gap-1 text-[10px] sm:text-xs bg-green-100 text-green-700 font-bold px-2 py-0.5 rounded-full">
-                      <Shield size={9} /> Verified
-                    </span>
-                  )}
-                </div>
-                {tutor.headline && (
-                  <p className="text-gray-500 text-sm mt-1 leading-relaxed">{tutor.headline}</p>
-                )}
-              </div>
-
-              {/* Stars + stats */}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mb-3 text-sm">
-                {tutor.reviewCount > 0 && (
-                  <div className="flex items-center gap-1.5">
-                    <Stars rating={tutor.rating} size={13} />
-                    <span className="font-bold text-gray-800 text-xs">{tutor.rating.toFixed(1)}</span>
-                    <span className="text-gray-400 text-xs">({tutor.reviewCount} review{tutor.reviewCount !== 1 ? 's' : ''})</span>
-                  </div>
-                )}
-                {tutor.yearsExperience > 0 && (
-                  <span className="flex items-center gap-1 text-xs text-gray-500">
-                    <Clock size={11} className="text-gray-400" />
-                    {tutor.yearsExperience} yr{tutor.yearsExperience !== 1 ? 's' : ''} exp
-                  </span>
-                )}
-                {tutor.totalSessions > 0 && (
-                  <span className="flex items-center gap-1 text-xs text-gray-500">
-                    <Users size={11} className="text-gray-400" />
-                    {tutor.totalSessions} sessions
-                  </span>
-                )}
-                {since && (
-                  <span className="text-xs text-gray-400">Joined {since}</span>
-                )}
-              </div>
-
-              {/* Rate — shown on all screen sizes, safely below the banner */}
-              {tutor.hourlyRateNaira > 0 && (
-                <div className="flex items-baseline flex-wrap gap-x-2 gap-y-1 mb-3">
-                  <span className="text-2xl font-extrabold text-gray-900 leading-none">
-                    ₦{tutor.hourlyRateNaira.toLocaleString()}
-                  </span>
-                  <span className="text-sm text-gray-400">/ hr</span>
-                  {tutor.trialAvailable && (
-                    <span className="text-sm text-green-600 font-bold">
-                      · {tutor.trialDiscountPercent ?? 50}% off first session
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {/* Mode + location badges */}
-              <div className="flex flex-wrap gap-1.5 pb-5 sm:pb-6">
-                {tutor.teachingMode?.includes('online') && (
-                  <span className="inline-flex items-center gap-1 text-xs bg-blue-50 text-blue-700 border border-blue-100 font-semibold px-2.5 py-1 rounded-full">
-                    <Video size={10} /> Online
-                  </span>
-                )}
-                {tutor.teachingMode?.includes('in-person') && (
-                  <span className="inline-flex items-center gap-1 text-xs bg-purple-50 text-purple-700 border border-purple-100 font-semibold px-2.5 py-1 rounded-full">
-                    <MapPin size={10} /> In-Person
-                  </span>
-                )}
-                {(tutor.city || tutor.state) && (
-                  <span className="inline-flex items-center gap-1 text-xs bg-gray-100 text-gray-600 font-medium px-2.5 py-1 rounded-full">
-                    <MapPin size={10} />
-                    {[tutor.city, tutor.state].filter(Boolean).join(', ')}
-                  </span>
-                )}
-                {tutor.country && (
-                  <span className="inline-flex items-center gap-1 text-xs bg-gray-100 text-gray-600 font-medium px-2.5 py-1 rounded-full">
-                    <Globe size={10} /> {tutor.country}
-                  </span>
-                )}
-                {tutor.trialAvailable && (
-                  <span className="inline-flex items-center gap-1 text-xs bg-green-50 text-green-700 border border-green-200 font-bold px-2.5 py-1 rounded-full">
-                    🏷 {tutor.trialDiscountPercent ?? 50}% off first session
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Mobile Book CTA inside card (above the fold) */}
-            <div className="sm:hidden border-t border-gray-50 px-4 py-4 bg-gray-50/50">
-              <Link to={`/book/${id}`}
-                className="flex items-center justify-center gap-2 w-full bg-green-700 text-white font-extrabold py-3.5 rounded-xl hover:bg-green-800 transition text-sm shadow-sm">
-                Book Discounted Session →
-              </Link>
-              {tutor.trialAvailable && trialPrice && (
-                <p className="text-center text-xs text-green-600 font-semibold mt-2">
-                  First {tutor.trialDurationMins || 30} min · ₦{trialPrice.toLocaleString()} ({tutor.trialDiscountPercent ?? 50}% off)
+          <div className="mt-10 grid sm:grid-cols-[9rem_1fr] lg:grid-cols-[11rem_1fr] gap-x-10 gap-y-6 items-start">
+            {tutor.profilePhoto ? (
+              <img src={tutor.profilePhoto} alt={name} className="w-28 h-28 sm:w-36 sm:h-36 lg:w-44 lg:h-44 object-cover" />
+            ) : (
+              <span className="w-28 h-28 sm:w-36 sm:h-36 lg:w-44 lg:h-44 bg-green-800 text-white font-display text-[2.6rem] lg:text-[3.4rem] flex items-center justify-center" aria-hidden="true">
+                {initials}
+              </span>
+            )}
+            <div className="min-w-0">
+              {tutor.isVerified && (
+                <p className="inline-flex items-center gap-1.5 text-[13px] font-semibold uppercase tracking-[0.14em] text-green-700">
+                  <CheckCircle size={15} aria-hidden="true" /> Verified tutor
                 </p>
               )}
+              <h1 className="mt-2 font-display font-light text-[2.6rem] sm:text-[3.6rem] lg:text-[4.4rem] leading-[0.95] tracking-[-0.04em] text-gray-900">
+                {name}
+              </h1>
+              {tutor.headline && <p className="mt-4 text-[17px] sm:text-[19px] leading-relaxed text-gray-700 max-w-[52ch]">{tutor.headline}</p>}
+
+              {stats.length > 0 && (
+                <dl className="mt-8 grid grid-cols-3 gap-x-4 sm:gap-x-10 max-w-xl">
+                  {stats.map(({ value, label }, i) => (
+                    <div key={label} className="pt-3 border-t border-gray-900 min-w-0">
+                      <dt className="sr-only">{label}</dt>
+                      <dd className="font-display font-light text-[1.9rem] sm:text-[2.2rem] leading-none tabular-nums text-gray-900">
+                        {value}{i === 0 && tutor.reviewCount > 0 && <Star size={18} className="inline ml-1 -mt-2 text-yellow-500 fill-yellow-500" aria-hidden="true" />}
+                      </dd>
+                      <dd className="mt-1.5 text-[14px] text-gray-600">{label}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
             </div>
           </div>
+        </div>
+      </header>
 
-          {/* ── KEY FACTS STRIP ───────────────────────────────────── */}
-          {(tutor.responseTime || tutor.languages?.length || tutor.teachingMode?.length) && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {tutor.responseTime && (
-                <div className="bg-white rounded-xl border border-gray-100 px-4 py-3 flex items-center gap-3 shadow-sm">
-                  <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center shrink-0">
-                    <MessageSquare size={14} className="text-blue-600" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Response</p>
-                    <p className="text-xs font-bold text-gray-900 truncate">{tutor.responseTime}</p>
-                  </div>
-                </div>
-              )}
-              {tutor.languages?.length > 0 && (
-                <div className="bg-white rounded-xl border border-gray-100 px-4 py-3 flex items-center gap-3 shadow-sm">
-                  <div className="w-8 h-8 rounded-lg bg-purple-50 flex items-center justify-center shrink-0">
-                    <BookOpen size={14} className="text-purple-600" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Teaches in</p>
-                    <p className="text-xs font-bold text-gray-900 truncate">{tutor.languages.join(', ')}</p>
-                  </div>
-                </div>
-              )}
-              {tutor.teachingMode?.length > 0 && (
-                <div className="bg-white rounded-xl border border-gray-100 px-4 py-3 flex items-center gap-3 shadow-sm">
-                  <div className="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center shrink-0">
-                    <Monitor size={14} className="text-green-600" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Mode</p>
-                    <p className="text-xs font-bold text-gray-900 capitalize truncate">{tutor.teachingMode.join(' & ')}</p>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+      {/* ── BODY ──────────────────────────────────────────────────── */}
+      <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pb-20 sm:pb-28 grid lg:grid-cols-[1fr_22rem] gap-x-16 items-start">
 
-          {/* ── ABOUT ─────────────────────────────────────────────── */}
+        {/* Profile column */}
+        <div className="min-w-0">
           {tutor.bio && (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
-              <h2 className="font-bold text-gray-900 text-base sm:text-lg mb-3 flex items-center gap-2">
-                <User size={16} className="text-green-600 shrink-0" />
-                About {name.split(' ')[0]}
-              </h2>
-              <p className="text-gray-600 text-sm leading-relaxed whitespace-pre-line">{tutor.bio}</p>
-            </div>
+            <Block title={`About ${firstName}`}>
+              <p className="text-[17px] leading-[1.7] text-gray-800 whitespace-pre-line max-w-[65ch]">{tutor.bio}</p>
+            </Block>
           )}
 
-          {/* ── SUBJECTS & LEVELS ─────────────────────────────────── */}
-          {(tutor.subjects?.length || tutor.levels?.length || tutor.specializations?.length) > 0 && (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 space-y-4">
-              <h2 className="font-bold text-gray-900 text-base sm:text-lg flex items-center gap-2">
-                <BookOpen size={16} className="text-green-600 shrink-0" /> Subjects &amp; Levels
-              </h2>
-              {tutor.subjects?.length > 0 && (
-                <div>
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Subjects Taught</p>
-                  <div className="flex flex-wrap gap-2">
-                    {tutor.subjects.map(s => (
-                      <span key={s} className="text-xs sm:text-sm bg-green-50 text-green-800 border border-green-100 font-semibold px-3 py-1.5 rounded-xl">{s}</span>
-                    ))}
-                  </div>
+          {facts.length > 0 && (
+            <dl className={tutor.bio ? 'mt-10' : 'pt-12'}>
+              {facts.map(([k, v]) => (
+                <div key={k} className="grid grid-cols-[10rem_1fr] sm:grid-cols-[13rem_1fr] gap-4 py-3.5 border-b border-gray-900/15 first:border-t first:border-t-gray-900/15">
+                  <dt className="text-[14px] text-gray-600">{k}</dt>
+                  <dd className="text-[15px] text-gray-900">{v}</dd>
                 </div>
-              )}
-              {tutor.levels?.length > 0 && (
-                <div>
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Teaching Levels</p>
-                  <div className="flex flex-wrap gap-2">
-                    {tutor.levels.map(l => (
-                      <span key={l} className="text-xs sm:text-sm bg-blue-50 text-blue-800 border border-blue-100 font-medium px-3 py-1.5 rounded-xl capitalize">{l}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {tutor.specializations?.length > 0 && (
-                <div>
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Specializations</p>
-                  <div className="flex flex-wrap gap-2">
-                    {tutor.specializations.map(s => (
-                      <span key={s} className="text-xs sm:text-sm bg-yellow-50 text-yellow-800 border border-yellow-100 font-medium px-3 py-1.5 rounded-xl flex items-center gap-1.5">
-                        <Award size={11} /> {s}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+              ))}
+            </dl>
           )}
 
-          {/* ── QUALIFICATIONS ────────────────────────────────────── */}
+          {(tutor.subjects?.length > 0 || tutor.levels?.length > 0 || tutor.specializations?.length > 0) && (
+            <Block title="What I teach">
+              <div className="grid sm:grid-cols-2 gap-x-10 gap-y-8">
+                {tutor.subjects?.length > 0 && (
+                  <div>
+                    <p className={eyebrow}>Subjects</p>
+                    <p className="mt-3 font-display text-[1.35rem] leading-[1.5] text-gray-900">
+                      {tutor.subjects.map((s, i) => (
+                        <span key={s} className="whitespace-nowrap">{s}{i < tutor.subjects.length - 1 && <span className="text-gray-400" aria-hidden="true"> · </span>}</span>
+                      )).reduce((acc, el) => [...acc, el, ' '], [])}
+                    </p>
+                  </div>
+                )}
+                {tutor.levels?.length > 0 && (
+                  <div>
+                    <p className={eyebrow}>Levels</p>
+                    <ul className="mt-3">
+                      {tutor.levels.map(l => (
+                        <li key={l} className="py-2 border-b border-gray-900/10 text-[15px] text-gray-800">{levelLabel(l)}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {tutor.specializations?.length > 0 && (
+                  <div className="sm:col-span-2">
+                    <p className={eyebrow}>Specialisms</p>
+                    <ul className="mt-3 grid sm:grid-cols-2 gap-x-10">
+                      {tutor.specializations.map(s => (
+                        <li key={s} className="py-2 border-b border-gray-900/10 text-[15px] text-gray-800">{s}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </Block>
+          )}
+
           {tutor.qualifications?.length > 0 && (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
-              <h2 className="font-bold text-gray-900 text-base sm:text-lg mb-4 flex items-center gap-2">
-                <GraduationCap size={16} className="text-green-600 shrink-0" /> Qualifications
-              </h2>
-              <div className="space-y-3">
-                {tutor.qualifications.map((q, i) => (
-                  <div key={i} className="flex items-start gap-3 pb-3 border-b border-gray-50 last:border-0 last:pb-0">
-                    <div className="w-8 h-8 bg-green-50 rounded-xl flex items-center justify-center shrink-0 mt-0.5">
-                      <Award size={14} className="text-green-600" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-semibold text-gray-900 text-sm leading-snug">{q.title}</p>
-                      {q.institution && (
-                        <p className="text-xs text-gray-400 mt-0.5">{q.institution}{q.year ? ` · ${q.year}` : ''}</p>
-                      )}
-                    </div>
+            <Block title="Qualifications">
+              <ol>
+                {[...tutor.qualifications].sort((a, b) => (Number(a.year) || 9999) - (Number(b.year) || 9999)).map((q, i) => (
+                  <li key={i} className="grid grid-cols-[4.5rem_1fr] gap-4 py-4 border-b border-gray-900/15 first:pt-0">
+                    <span className="font-display text-[1.35rem] leading-tight text-gray-500 tabular-nums">{q.year || '—'}</span>
+                    <span>
+                      <span className="block text-[16px] font-semibold text-gray-900">{q.title}</span>
+                      {q.institution && <span className="block text-[14px] text-gray-600">{q.institution}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </Block>
+          )}
+
+          {rates.length > 0 && (
+            <Block title="Rates">
+              <div className={`grid gap-px bg-gray-900/15 border border-gray-900/15 ${rates.length === 3 ? 'sm:grid-cols-3' : rates.length === 2 ? 'sm:grid-cols-2' : ''}`}>
+                {rates.map(({ label, value, note, highlight }) => (
+                  <div key={label} className={`p-6 ${highlight ? 'bg-yellow-400 text-gray-900' : 'bg-white'}`}>
+                    <p className="text-[12px] font-semibold uppercase tracking-[0.16em]">{label}</p>
+                    <p className="mt-3 font-display font-light text-[2.25rem] leading-none tabular-nums">{value}</p>
+                    <p className={`mt-2 text-[14px] ${highlight ? 'text-gray-900/80' : 'text-gray-600'}`}>{note}</p>
                   </div>
                 ))}
               </div>
-            </div>
+            </Block>
           )}
 
-          {/* ── SESSION RATES ─────────────────────────────────────── */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
-            <h2 className="font-bold text-gray-900 text-base sm:text-lg mb-4 flex items-center gap-2">
-              <Award size={16} className="text-green-600 shrink-0" /> Session Rates
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {tutor.trialAvailable && (
-                <div className="bg-green-50 border border-green-200 rounded-xl p-4 text-center">
-                  <p className="text-2xl font-extrabold text-green-700">
-                    {trialPrice ? `₦${trialPrice.toLocaleString()}` : `${tutor.trialDiscountPercent ?? 50}% off`}
-                  </p>
-                  <p className="text-xs font-bold text-green-600 mt-1">First Session</p>
-                  <p className="text-[10px] text-green-500 mt-0.5">{tutor.trialDurationMins || 30} min · {tutor.trialDiscountPercent ?? 50}% off</p>
-                </div>
-              )}
-              {tutor.hourlyRateNaira > 0 && (
-                <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 text-center">
-                  <p className="text-2xl font-extrabold text-gray-900">₦{tutor.hourlyRateNaira.toLocaleString()}</p>
-                  <p className="text-xs font-bold text-gray-500 mt-1">1-on-1 Session</p>
-                  <p className="text-[10px] text-gray-400 mt-0.5">per hour</p>
-                </div>
-              )}
-              {tutor.groupRateNaira > 0 && (
-                <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 text-center">
-                  <p className="text-2xl font-extrabold text-blue-700">₦{tutor.groupRateNaira.toLocaleString()}</p>
-                  <p className="text-xs font-bold text-blue-600 mt-1">Group Session</p>
-                  <p className="text-[10px] text-blue-400 mt-0.5">per person / hour</p>
-                </div>
-              )}
-            </div>
-          </div>
+          <Block title="Availability">
+            <AvailabilitySection tutorId={id} trialDurationMins={tutor.trialDurationMins} bookUrl={bookUrl} />
+          </Block>
 
-          {/* ── AVAILABILITY CALENDAR ─────────────────────────────── */}
-          <AvailabilitySection
-            tutorId={id}
-            trialDurationMins={tutor.trialDurationMins}
-            bookUrl={`/book/${id}`}
-          />
+          <Block
+            title="Reviews"
+            aside={user && !showReviewForm && (
+              <button type="button" onClick={() => setShowReviewForm(true)} className={`${textLink} text-gray-900`}>Write a review</button>
+            )}>
+            {tutor.reviewCount > 0 && (
+              <p className="mb-6 flex items-center gap-3 text-[15px] text-gray-700">
+                <span className="font-display text-[2rem] leading-none text-gray-900 tabular-nums">{tutor.rating.toFixed(1)}</span>
+                <Stars rating={tutor.rating} size={16} />
+                <span>from {tutor.reviewCount} review{tutor.reviewCount !== 1 ? 's' : ''}</span>
+              </p>
+            )}
 
-          {/* ── REVIEWS ───────────────────────────────────────────── */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
-            <div className="flex items-center justify-between gap-3 mb-5 flex-wrap">
-              <h2 className="font-bold text-gray-900 text-base sm:text-lg flex items-center gap-2">
-                <Star size={16} className="text-yellow-400 fill-yellow-400 shrink-0" />
-                Reviews
-                {tutor.reviewCount > 0 && (
-                  <span className="text-sm font-normal text-gray-400">({tutor.reviewCount})</span>
-                )}
-              </h2>
-              {user && !showReviewForm && (
-                <button onClick={() => setShowReviewForm(true)}
-                  className="text-xs sm:text-sm font-semibold text-green-700 border border-green-200 px-3 py-1.5 rounded-xl hover:bg-green-50 transition whitespace-nowrap">
-                  + Write a Review
-                </button>
-              )}
-            </div>
-
-            {/* Review form */}
             {showReviewForm && (
-              <form onSubmit={handleReview} className="mb-6 bg-gray-50 rounded-xl p-4 border border-gray-200 space-y-4">
-                <h3 className="font-semibold text-gray-900 text-sm">Your Review</h3>
+              <form onSubmit={handleReview} className="mb-10 bg-white border border-gray-900/15 p-5 sm:p-6 space-y-5">
+                <p className="font-display text-[1.5rem] leading-tight text-gray-900">Your review of {firstName}</p>
                 <div>
-                  <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Rating</label>
-                  <Stars rating={reviewForm.rating} size={24} interactive
-                    onChange={r => setReviewForm(f => ({ ...f, rating: r }))} />
+                  <p className={`${eyebrow} mb-1`}>Rating</p>
+                  <Stars rating={reviewForm.rating} size={24} interactive onChange={r => setReviewForm(f => ({ ...f, rating: r }))} />
                 </div>
                 {tutor.subjects?.length > 0 && (
-                  <div>
-                    <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Subject</label>
-                    <select value={reviewForm.subject}
-                      onChange={e => setReviewForm(f => ({ ...f, subject: e.target.value }))}
-                      className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-green-500 bg-white">
+                  <label className="block">
+                    <span className={`block ${eyebrow} mb-2`}>Subject</span>
+                    <select value={reviewForm.subject} onChange={e => setReviewForm(f => ({ ...f, subject: e.target.value }))} className={`${field} h-12`}>
                       {tutor.subjects.map(s => <option key={s}>{s}</option>)}
                     </select>
-                  </div>
+                  </label>
                 )}
-                <div>
-                  <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Comment (optional)</label>
-                  <textarea value={reviewForm.comment}
-                    onChange={e => setReviewForm(f => ({ ...f, comment: e.target.value }))}
-                    rows={3} placeholder="Share your experience…"
-                    className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-green-500 resize-none" />
-                </div>
-                <div className="flex gap-2">
-                  <button type="submit" disabled={submitting}
-                    className="bg-green-700 text-white font-bold px-5 py-2.5 rounded-xl hover:bg-green-800 transition text-sm disabled:opacity-50">
-                    {submitting ? 'Submitting…' : 'Submit'}
+                <label className="block">
+                  <span className={`block ${eyebrow} mb-2`}>Comment (optional)</span>
+                  <textarea value={reviewForm.comment} onChange={e => setReviewForm(f => ({ ...f, comment: e.target.value }))}
+                    rows={4} placeholder="What was it like learning with this tutor?" className={`${field} py-3 resize-none`} />
+                </label>
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                  <button type="submit" disabled={submitting} className={`${pillPrimary} disabled:opacity-50`}>
+                    {submitting ? 'Submitting…' : 'Submit review'}
                   </button>
-                  <button type="button" onClick={() => setShowReviewForm(false)}
-                    className="border border-gray-200 text-gray-600 font-semibold px-5 py-2.5 rounded-xl hover:bg-gray-50 transition text-sm">
-                    Cancel
-                  </button>
+                  <button type="button" onClick={() => setShowReviewForm(false)} className={`${textLink} text-gray-900`}>Cancel</button>
                 </div>
               </form>
             )}
 
             {reviews.length === 0 ? (
-              <div className="text-center py-10 text-gray-400">
-                <Star size={28} className="mx-auto mb-2 opacity-20" />
-                <p className="text-sm">No reviews yet. Be the first!</p>
-              </div>
+              <p className="text-[16px] text-gray-700">No reviews yet. Students who book {firstName} can leave the first one.</p>
             ) : (
-              <div className="space-y-5">
-                {reviews.map(r => {
-                  const sName = r.student?.name || 'Student';
-                  const si = sName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
-                  return (
-                    <div key={r._id} className="pb-5 border-b border-gray-50 last:border-0 last:pb-0">
-                      <div className="flex gap-3">
-                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-green-700 text-white flex items-center justify-center text-xs font-bold shrink-0">
-                          {si}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-2 mb-1">
-                            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                              <span className="font-semibold text-gray-900 text-xs sm:text-sm">{sName}</span>
-                              {r.subject && (
-                                <span className="text-[10px] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full shrink-0">{r.subject}</span>
-                              )}
-                            </div>
-                            <span className="text-[10px] text-gray-400 shrink-0">
-                              {new Date(r.createdAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}
-                            </span>
-                          </div>
-                          <Stars rating={r.rating} size={11} />
-                          {r.comment && (
-                            <p className="text-gray-600 text-xs sm:text-sm mt-1.5 leading-relaxed">{r.comment}</p>
-                          )}
-                        </div>
-                      </div>
+              <ul>
+                {reviews.map(r => (
+                  <li key={r._id} className="py-6 border-b border-gray-900/15 first:pt-0">
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                      <Stars rating={r.rating} size={14} />
+                      <span className="text-[13px] text-gray-600">
+                        {new Date(r.createdAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </span>
                     </div>
-                  );
-                })}
-              </div>
+                    {r.comment && <p className="mt-3 font-display text-[1.25rem] leading-[1.45] text-gray-900 max-w-[60ch]">“{r.comment}”</p>}
+                    <p className="mt-3 text-[14px] text-gray-700">
+                      <span className="font-semibold text-gray-900">{r.student?.name || 'Student'}</span>
+                      {r.subject && <span className="text-gray-600"> · {r.subject}</span>}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Block>
+        </div>
+
+        {/* Booking column */}
+        <aside className="hidden lg:block pt-12 sticky top-24 self-start">
+          <div className="bg-green-800 text-white p-7">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-white/65">Book {firstName}</p>
+            {tutor.hourlyRateNaira > 0 ? (
+              <p className="mt-3 font-display font-light text-[2.8rem] leading-none tabular-nums text-white">
+                ₦{tutor.hourlyRateNaira.toLocaleString()}<span className="font-sans text-[15px] text-white/70"> / hr</span>
+              </p>
+            ) : (
+              <p className="mt-3 font-display text-[1.8rem] leading-tight text-white">Rate on request</p>
+            )}
+            {tutor.trialAvailable && (
+              <p className="mt-3 text-[15px] text-white/85">
+                First session{trialPrice ? <> <span className="font-semibold text-yellow-400">₦{trialPrice.toLocaleString()}</span></> : ''} · {trialMins} min · {discount}% off
+              </p>
+            )}
+            <Link to={bookUrl} className={`mt-6 ${pillMarigold} w-full justify-center`}>
+              Book a session <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+            {modes.length > 0 && (
+              <ul className="mt-7 text-[14px] text-white/85">
+                {[modes.join(' and ') + ' lessons', tutor.responseTime && `Replies ${lowerFirst(tutor.responseTime)}`, place].filter(Boolean).map(t => (
+                  <li key={t} className="py-2.5 border-t border-white/20">{t}</li>
+                ))}
+              </ul>
             )}
           </div>
-        </div>
 
-        {/* ════════════════════════════════════════════════════════════
-            RIGHT SIDEBAR — desktop only
-        ════════════════════════════════════════════════════════════ */}
-        <div className="hidden lg:flex flex-col gap-4 lg:sticky lg:top-6">
-
-          {/* Book CTA card */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-lg overflow-hidden">
-            <div className="bg-linear-to-br from-green-800 to-green-700 p-5 text-white">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-11 h-11 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0 overflow-hidden">
-                  {tutor.profilePhoto
-                    ? <img src={tutor.profilePhoto} alt={name} className="w-full h-full object-cover" />
-                    : <span className="font-black text-base">{initials}</span>}
-                </div>
-                <div className="min-w-0">
-                  <p className="font-extrabold text-sm truncate leading-tight">{name}</p>
-                  {tutor.trialAvailable && (
-                    <p className="text-green-200 text-xs mt-0.5">{tutor.trialDiscountPercent ?? 50}% off first session</p>
-                  )}
-                </div>
-              </div>
-
-              {tutor.hourlyRateNaira > 0 && (
-                <div className="flex items-baseline gap-1 mb-4">
-                  <span className="text-3xl font-black">₦{tutor.hourlyRateNaira.toLocaleString()}</span>
-                  <span className="text-green-300 text-sm">/ hr</span>
-                </div>
-              )}
-
-              <Link to={`/book/${id}`}
-                className="block w-full text-center bg-yellow-400 text-green-900 font-extrabold py-3.5 rounded-xl hover:bg-yellow-300 transition text-sm shadow-lg">
-                Book Discounted Session →
-              </Link>
-              {tutor.trialAvailable && (
-                <p className="text-center text-green-300 text-xs mt-2">
-                  {tutor.trialDiscountPercent ?? 50}% off · {tutor.trialDurationMins || 30} min first session
-                </p>
-              )}
-            </div>
-
-            {/* Quick facts */}
-            <div className="divide-y divide-gray-50">
+          <div className="mt-10">
+            <p className={eyebrow}>How tutoring works</p>
+            {HOW_IT_WORKS_VIDEO_ID && <div className="mt-4">
+              <VideoTile url={`https://www.youtube.com/watch?v=${HOW_IT_WORKS_VIDEO_ID}`} title="How tutoring works"
+                playing={playVideo} onPlay={() => setPlayVideo(true)} />
+            </div>}
+            <ol className="mt-6 border-t border-gray-900">
               {[
-                tutor.responseTime  && { icon: MessageSquare, text: `Responds ${tutor.responseTime}` },
-                tutor.languages?.length && { icon: BookOpen,      text: `Teaches in ${tutor.languages.join(', ')}` },
-                tutor.teachingMode?.length && { icon: Monitor,    text: `${tutor.teachingMode.join(' & ')} lessons` },
-                (tutor.city || tutor.state) && { icon: MapPin,    text: [tutor.city, tutor.state].filter(Boolean).join(', ') },
-              ].filter(Boolean).map(({ icon: Icon, text }) => (
-                <div key={text} className="flex items-center gap-2.5 px-5 py-3 text-xs text-gray-600">
-                  <Icon size={13} className="text-gray-400 shrink-0" />
-                  <span className="truncate">{text}</span>
-                </div>
+                ['Book a first session', 'Pick a time and pay the discounted rate.'],
+                ['Meet your tutor', 'A live session, so you can judge the fit.'],
+                ['Subscribe weekly', 'Paid monthly in naira, with reminders.'],
+              ].map(([title, desc], i) => (
+                <li key={title} className="grid grid-cols-[2.25rem_1fr] gap-2 py-4 border-b border-gray-900/15">
+                  <span className="font-display font-light text-[1.8rem] leading-none text-gray-900 tabular-nums">{i + 1}</span>
+                  <span>
+                    <span className="block text-[15px] font-semibold text-gray-900">{title}</span>
+                    <span className="block mt-0.5 text-[14px] text-gray-700">{desc}</span>
+                  </span>
+                </li>
               ))}
-            </div>
+            </ol>
           </div>
-
-          {/* How it works + video */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="relative w-full" style={{ paddingTop: '56.25%' }}>
-              <iframe
-                src={`https://www.youtube.com/embed/${HOW_IT_WORKS_VIDEO_ID}?rel=0&modestbranding=1&color=white`}
-                title="How tutoring works"
-                className="absolute inset-0 w-full h-full"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            </div>
-            <div className="p-5">
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4">How it works</p>
-              <div className="space-y-3.5">
-                {[
-                  { icon: Search,     bg: 'bg-green-100  text-green-700',  title: 'Browse & choose',       desc: 'Read the profile, check reviews.' },
-                  { icon: Video,      bg: 'bg-blue-100   text-blue-700',   title: 'Book first session',     desc: 'Pick date & time, pay discounted rate.' },
-                  { icon: Zap,        bg: 'bg-yellow-100 text-yellow-700', title: 'Subscribe & learn',      desc: 'Subscribe weekly. Pay monthly in Naira.' },
-                  { icon: TrendingUp, bg: 'bg-purple-100 text-purple-700', title: 'Track progress',         desc: 'Auto-booked sessions & reminders.' },
-                ].map(({ icon: Icon, bg, title, desc }) => (
-                  <div key={title} className="flex items-start gap-3">
-                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${bg}`}>
-                      <Icon size={14} />
-                    </div>
-                    <div className="min-w-0 pt-0.5">
-                      <p className="text-xs font-bold text-gray-900 leading-tight">{title}</p>
-                      <p className="text-[11px] text-gray-500 mt-0.5 leading-relaxed">{desc}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-4 pt-4 border-t border-gray-50">
-                <Link to={`/book/${id}`}
-                  className="block w-full text-center bg-green-700 text-white font-bold py-3 rounded-xl hover:bg-green-800 transition text-sm">
-                  Get Started →
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-
+        </aside>
       </div>
     </div>
   );

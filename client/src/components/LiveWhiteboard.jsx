@@ -1,13 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { io as socketIO } from 'socket.io-client';
 import {
-  PenLine, Eraser, Type, RotateCcw, RotateCw, Download, X,
+  PenLine, Eraser, Type, RotateCcw, RotateCw, X,
 } from 'lucide-react';
 
 const SERVER_URL = import.meta.env.VITE_API_URL?.replace('/api', '') ?? '';
 
 const COLORS = [
-  '#1a1a1a', '#ef4444', '#3b82f6', '#22c55e',
+  '#1a1e1a', '#ef4444', '#3b82f6', '#437056',
   '#f59e0b', '#8b5cf6', '#ec4899', '#ffffff',
 ];
 const WIDTHS = [2, 4, 7, 12, 20];
@@ -16,7 +16,7 @@ export default function LiveWhiteboard({ roomId, isTutor }) {
   const canvasRef  = useRef(null);
   const socketRef  = useRef(null);
   const [tool,   setTool]   = useState('pen');
-  const [color,  setColor]  = useState('#1a1a1a');
+  const [color,  setColor]  = useState('#1a1e1a');
   const [width,  setWidth]  = useState(4);
   const [showEq, setShowEq] = useState(false);
   const [eqText, setEqText] = useState('');
@@ -246,48 +246,44 @@ export default function LiveWhiteboard({ roomId, isTutor }) {
   return (
     <div className="flex flex-col h-full relative">
       {isTutor ? (
-        <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 bg-white border-b border-gray-200 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 px-3 py-1.5 bg-white border-b border-gray-900/10 shrink-0">
           <div className="flex items-center gap-0.5 border-r border-gray-200 pr-2.5 mr-1">
-            {[{ t: 'pen', Icon: PenLine }, { t: 'eraser', Icon: Eraser }, { t: 'text', Icon: Type }].map(({ t, Icon }) => (
-              <button key={t} onClick={() => setTool(t)}
-                className={`w-8 h-8 rounded-lg flex items-center justify-center transition ${tool === t ? 'bg-green-700 text-white' : 'text-gray-500 hover:bg-gray-100'}`}>
-                <Icon size={14} />
+            {[{ t: 'pen', Icon: PenLine, l: 'Pen' }, { t: 'eraser', Icon: Eraser, l: 'Eraser' }, { t: 'text', Icon: Type, l: 'Text' }].map(({ t, Icon, l }) => (
+              <button key={t} type="button" onClick={() => setTool(t)} aria-pressed={tool === t} aria-label={l} title={l}
+                className={`w-9 h-9 flex items-center justify-center transition-colors ${tool === t ? 'bg-gray-900 text-white' : 'text-gray-700 hover:bg-paper-deep'}`}>
+                <Icon size={15} aria-hidden="true" />
               </button>
             ))}
-            <button onClick={() => setShowEq(true)}
-              className={`w-8 h-8 rounded-lg text-xs font-bold font-serif transition ${showEq ? 'bg-green-700 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>∑</button>
+            <button type="button" onClick={() => setShowEq(true)} aria-label="Write an equation" title="Equation"
+              className={`w-9 h-9 text-[15px] font-serif transition-colors ${showEq ? 'bg-gray-900 text-white' : 'text-gray-700 hover:bg-paper-deep'}`}>∑</button>
           </div>
           <div className="flex items-center gap-1 border-r border-gray-200 pr-2.5 mr-1">
             {COLORS.map(c => (
-              <button key={c} onClick={() => setColor(c)}
-                className={`w-5 h-5 rounded-full border-2 transition-transform ${color === c ? 'border-green-500 scale-125' : 'border-gray-300 hover:scale-110'}`}
+              <button key={c} type="button" onClick={() => setColor(c)} aria-pressed={color === c} aria-label={`Colour ${c}`}
+                className={`w-6 h-6 rounded-full border-2 ${color === c ? 'border-gray-900 ring-2 ring-white ring-inset' : 'border-gray-300'}`}
                 style={{ backgroundColor: c }} />
             ))}
           </div>
           <div className="flex items-center gap-1 border-r border-gray-200 pr-2.5 mr-1">
             {WIDTHS.map(w => (
-              <button key={w} onClick={() => setWidth(w)}
-                className={`w-7 h-7 rounded-lg flex items-center justify-center transition ${width === w ? 'bg-green-100 ring-1 ring-green-500' : 'hover:bg-gray-100'}`}>
+              <button key={w} type="button" onClick={() => setWidth(w)} aria-pressed={width === w} aria-label={`Line width ${w}`}
+                className={`w-8 h-8 flex items-center justify-center transition-colors ${width === w ? 'bg-paper-deep outline outline-1 outline-gray-900' : 'hover:bg-paper-deep'}`}>
                 <div className="rounded-full bg-gray-800" style={{ width: Math.min(w, 16), height: Math.min(w, 16) }} />
               </button>
             ))}
           </div>
           <div className="flex items-center gap-1 ml-auto">
-            <button onClick={undo} className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 hover:bg-gray-100 transition"><RotateCcw size={13} /></button>
-            <button onClick={redo} className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 hover:bg-gray-100 transition"><RotateCw size={13} /></button>
-            <button onClick={clearBoard} className="px-2.5 py-1 text-xs font-semibold text-red-500 hover:bg-red-50 rounded-lg transition">Clear</button>
-            <button onClick={download} className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-lg transition">
-              <Download size={12} /> Save PNG
-            </button>
+            <button type="button" onClick={undo} aria-label="Undo" title="Undo" className="w-9 h-9 flex items-center justify-center text-gray-700 hover:bg-paper-deep"><RotateCcw size={14} aria-hidden="true" /></button>
+            <button type="button" onClick={redo} aria-label="Redo" title="Redo" className="w-9 h-9 flex items-center justify-center text-gray-700 hover:bg-paper-deep"><RotateCw size={14} aria-hidden="true" /></button>
+            <button type="button" onClick={clearBoard} className="min-h-9 px-2.5 text-[13px] font-semibold text-red-700 underline underline-offset-4">Clear</button>
+            <button type="button" onClick={download} className="min-h-9 px-2.5 text-[13px] font-semibold text-gray-900 underline underline-offset-4">Save image</button>
           </div>
         </div>
       ) : (
-        <div className="flex items-center gap-2 px-4 py-2 bg-blue-50 border-b border-blue-100 shrink-0">
-          <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-          <span className="text-blue-700 text-xs font-semibold">Tutor's board — live view</span>
-          <button onClick={download} className="ml-auto flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-gray-600 bg-white border border-gray-200 hover:bg-gray-50 rounded-lg transition">
-            <Download size={12} /> Save PNG
-          </button>
+        <div className="flex items-center gap-2 px-4 py-2 bg-paper border-b border-gray-900/10 shrink-0">
+          <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" aria-hidden="true" />
+          <span className="text-gray-900 text-[13px] font-semibold">Watching your tutor’s board</span>
+          <button type="button" onClick={download} className="ml-auto min-h-9 px-2 text-[13px] font-semibold text-gray-900 underline underline-offset-4">Save image</button>
         </div>
       )}
 
@@ -305,30 +301,30 @@ export default function LiveWhiteboard({ roomId, isTutor }) {
 
       {showEq && isTutor && (
         <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-30">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-sm mx-4 shadow-2xl">
+          <div className="bg-white p-6 w-full max-w-sm mx-4 shadow-2xl">
             <div className="flex items-center justify-between mb-1">
-              <h3 className="font-bold text-gray-900">Equation / Formula Editor</h3>
+              <h3 className="font-display text-[1.3rem] text-gray-900">Add an equation</h3>
               <button onClick={() => { setShowEq(false); setEqText(''); }}
-                className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 hover:bg-gray-100"><X size={15} /></button>
+                aria-label="Close" className="w-9 h-9 flex items-center justify-center text-gray-600 hover:text-gray-900"><X size={16} aria-hidden="true" /></button>
             </div>
-            <p className="text-xs text-gray-400 mb-3">Type any equation or formula</p>
+            <p className="text-[13px] text-gray-700 mb-3">Type it as you’d write it. It goes in the middle of the board.</p>
             <input type="text" value={eqText} onChange={e => setEqText(e.target.value)}
               placeholder="e.g.  x = (-b ± √(b²−4ac)) / 2a"
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm font-mono focus:outline-none focus:border-green-500"
+              className="w-full border border-gray-900/20 px-4 py-3 text-sm font-mono focus:outline-none focus:border-gray-900"
               autoFocus onKeyDown={e => e.key === 'Enter' && placeEq()} />
             {eqText && (
-              <div className="mt-3 p-4 bg-amber-50 border border-amber-100 rounded-xl text-center font-serif text-lg italic text-amber-900">{eqText}</div>
+              <div className="mt-3 p-4 bg-paper border-l-[3px] border-yellow-400 text-center font-serif text-lg italic text-gray-900">{eqText}</div>
             )}
-            <p className="text-[10px] text-gray-400 mt-2">
+            <p className="text-[12.5px] text-gray-600 mt-2">Try: 
               {['E = mc²', 'F = ma', 'PV = nRT', 'a² + b² = c²'].map(ex => (
-                <button key={ex} onClick={() => setEqText(ex)} className="text-green-600 hover:underline mr-2 font-mono">{ex}</button>
+                <button key={ex} onClick={() => setEqText(ex)} type="button" className="text-gray-900 underline underline-offset-2 mr-3 font-mono">{ex}</button>
               ))}
             </p>
-            <div className="flex gap-2 mt-4">
+            <div className="flex items-center gap-4 mt-5">
               <button onClick={() => { setShowEq(false); setEqText(''); }}
-                className="flex-1 border border-gray-200 text-gray-600 font-semibold py-2.5 rounded-xl hover:bg-gray-50 text-sm transition">Cancel</button>
+                className="min-h-11 px-3 text-[14px] font-semibold text-gray-900 underline underline-offset-4">Cancel</button>
               <button onClick={placeEq}
-                className="flex-1 bg-green-700 text-white font-semibold py-2.5 rounded-xl hover:bg-green-800 text-sm transition">Place on Board</button>
+                className="flex-1 min-h-11 bg-gray-900 text-white font-semibold rounded-full hover:bg-green-700 text-[14px] transition-colors">Put it on the board</button>
             </div>
           </div>
         </div>

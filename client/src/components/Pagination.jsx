@@ -23,18 +23,18 @@ export default function Pagination({ page, pages, onPage, dark = false, activeCl
   const items = getPages(page, pages);
 
   const base =
-    'w-9 h-9 flex items-center justify-center rounded-xl border transition text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed';
+    'min-w-11 h-11 px-2 flex items-center justify-center rounded-full border transition-colors text-[15px] font-medium tabular-nums disabled:opacity-35 disabled:cursor-not-allowed';
 
   const inactiveCls = dark
     ? 'border-gray-700 bg-gray-900 text-gray-400 hover:bg-gray-800'
-    : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50';
+    : 'border-transparent text-gray-800 hover:border-gray-900';
 
   const btn = `${base} ${inactiveCls}`;
 
-  const activeCls = activeClass ?? 'bg-green-700 border-green-700 text-white shadow-sm';
+  const activeCls = activeClass ?? 'bg-gray-900 border-gray-900 text-white';
 
   return (
-    <div className="flex items-center justify-center gap-1.5 flex-wrap mt-8">
+    <div className="flex items-center justify-center gap-1 flex-wrap mt-12">
       {/* Prev */}
       <button
         onClick={() => onPage(page - 1)}
@@ -49,7 +49,7 @@ export default function Pagination({ page, pages, onPage, dark = false, activeCl
         p === '…' ? (
           <span
             key={`e-${i}`}
-            className={`w-9 h-9 flex items-center justify-center text-sm ${dark ? 'text-gray-600' : 'text-gray-400'}`}
+            className={`w-8 h-11 flex items-center justify-center text-sm ${dark ? 'text-gray-600' : 'text-gray-400'}`}
           >
             …
           </span>

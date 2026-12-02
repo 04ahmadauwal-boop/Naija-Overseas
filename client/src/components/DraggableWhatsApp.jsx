@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 
 const WHATSAPP_NUMBER = '2347065896598';
+const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hello, I found you on Education Naija & Overseas and I have a question.')}`;
 const BTN_SIZE = 56;
 const STORAGE_KEY = 'wa-btn-pos';
 
@@ -18,15 +19,27 @@ function getInitialPos() {
         y: clamp(p.y, 0, window.innerHeight - BTN_SIZE),
       };
     }
-  } catch {}
+  } catch { /* ignore bad saved position */ }
+  // On phones and tablets, sit above the sticky action bars some pages have at the bottom.
+  const bottomGap = window.innerWidth < 1024 ? 96 : 24;
   return {
-    x: window.innerWidth  - BTN_SIZE - 24,
-    y: window.innerHeight - BTN_SIZE - 24,
+    x: window.innerWidth  - BTN_SIZE - 20,
+    y: window.innerHeight - BTN_SIZE - bottomGap,
   };
+}
+
+/** Official WhatsApp glyph (24×24). */
+function WhatsAppGlyph({ size = 28 }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="currentColor">
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z" />
+    </svg>
+  );
 }
 
 export default function DraggableWhatsApp() {
   const [pos, setPos] = useState(getInitialPos);
+  const [isDragging, setIsDragging] = useState(false);
   const posRef      = useRef(pos);
   const btnRef      = useRef(null);
   const dragging    = useRef(false);
@@ -48,6 +61,8 @@ export default function DraggableWhatsApp() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
+  const openChat = () => window.open(WHATSAPP_URL, '_blank', 'noopener,noreferrer');
+
   const onPointerDown = (e) => {
     e.preventDefault();
     dragging.current  = true;
@@ -61,7 +76,10 @@ export default function DraggableWhatsApp() {
     if (!dragging.current) return;
     const dx = e.clientX - startMouse.current.x;
     const dy = e.clientY - startMouse.current.y;
-    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) hasMoved.current = true;
+    if (!hasMoved.current && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) {
+      hasMoved.current = true;
+      setIsDragging(true);
+    }
     setPos({
       x: clamp(startPos.current.x + dx, 0, window.innerWidth  - BTN_SIZE),
       y: clamp(startPos.current.y + dy, 0, window.innerHeight - BTN_SIZE),
@@ -71,38 +89,78 @@ export default function DraggableWhatsApp() {
   const onPointerUp = () => {
     if (!dragging.current) return;
     dragging.current = false;
+    setIsDragging(false);
     if (hasMoved.current) {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(posRef.current)); } catch {}
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(posRef.current)); } catch { /* storage full or blocked */ }
     } else {
-      window.open(`https://wa.me/${WHATSAPP_NUMBER}`, '_blank', 'noreferrer');
+      openChat();
     }
   };
+
+  // Show the label on whichever side has more room.
+  const labelOnLeft = pos.x > window.innerWidth / 2;
 
   return (
     <div
       ref={btnRef}
       role="button"
+      tabIndex={0}
       aria-label="Chat with us on WhatsApp"
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openChat(); } }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
       style={{
         position: 'fixed',
         left: pos.x,
         top: pos.y,
         width: BTN_SIZE,
         height: BTN_SIZE,
-        backgroundColor: '#25D366',
         touchAction: 'none',
-        zIndex: 9999,
+        zIndex: 40,
         userSelect: 'none',
         WebkitUserSelect: 'none',
       }}
-      className="rounded-full shadow-xl flex items-center justify-center cursor-grab active:cursor-grabbing transition-shadow hover:shadow-2xl"
+      className={`wa-fab group rounded-full outline-none ${isDragging ? 'cursor-grabbing' : 'cursor-pointer'}`}
     >
-      <svg viewBox="0 0 32 32" width="30" height="30" fill="white" xmlns="http://www.w3.org/2000/svg">
-        <path d="M16 0C7.163 0 0 7.163 0 16c0 2.822.737 5.469 2.027 7.773L0 32l8.466-2.001A15.93 15.93 0 0016 32c8.837 0 16-7.163 16-16S24.837 0 16 0zm0 29.333a13.27 13.27 0 01-6.77-1.854l-.486-.29-5.026 1.188 1.232-4.892-.317-.502A13.267 13.267 0 012.667 16C2.667 8.637 8.637 2.667 16 2.667S29.333 8.637 29.333 16 23.363 29.333 16 29.333zm7.273-9.969c-.398-.199-2.355-1.162-2.72-1.295-.365-.133-.631-.199-.897.199-.265.398-1.029 1.295-1.261 1.561-.232.265-.465.298-.863.1-.398-.199-1.681-.619-3.202-1.977-1.184-1.056-1.983-2.36-2.215-2.758-.232-.398-.025-.613.174-.811.179-.178.398-.465.597-.698.199-.232.265-.398.398-.664.133-.265.066-.498-.033-.697-.1-.199-.897-2.162-1.229-2.96-.324-.777-.653-.672-.897-.684l-.764-.013c-.265 0-.697.1-.1063.498-.365.398-1.395 1.362-1.395 3.322 0 1.96 1.428 3.854 1.627 4.12.199.265 2.811 4.292 6.811 6.021.952.411 1.695.656 2.274.84.955.304 1.824.261 2.511.158.766-.114 2.355-.963 2.687-1.893.332-.93.332-1.727.232-1.893-.099-.166-.365-.265-.764-.464z"/>
-      </svg>
+      {/* Soft attention rings — play a few times on load, then stop */}
+      <span className="wa-ring absolute inset-0 rounded-full bg-[#25D366]" aria-hidden="true" />
+      <span className="wa-ring wa-ring--late absolute inset-0 rounded-full bg-[#25D366]" aria-hidden="true" />
+
+      {/* The button face */}
+      <span
+        className={`relative flex items-center justify-center w-full h-full rounded-full text-white
+          bg-gradient-to-b from-[#2fe073] to-[#1ebe5a]
+          ring-1 ring-inset ring-white/25
+          shadow-[0_10px_25px_-6px_rgba(18,140,74,0.55),0_4px_10px_-4px_rgba(0,0,0,0.25)]
+          transition-transform duration-200 ease-out
+          group-hover:scale-[1.06] group-active:scale-95
+          group-focus-visible:ring-2 group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-paper group-focus-visible:ring-gray-900
+          ${isDragging ? 'scale-110 shadow-[0_18px_35px_-8px_rgba(18,140,74,0.6),0_6px_14px_-6px_rgba(0,0,0,0.3)]' : ''}`}
+      >
+        <WhatsAppGlyph size={28} />
+
+        {/* "We're online" dot */}
+        <span className="absolute top-0.5 right-0.5 flex h-3.5 w-3.5" aria-hidden="true">
+          <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-yellow-400 ring-2 ring-white" />
+        </span>
+      </span>
+
+      {/* Hover / focus label */}
+      <span
+        className={`pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap
+          ${labelOnLeft ? 'right-full mr-3 origin-right' : 'left-full ml-3 origin-left'}
+          rounded-full bg-gray-900 text-white pl-3.5 pr-4 py-2 text-[13px] font-semibold
+          shadow-[0_8px_20px_-8px_rgba(0,0,0,0.45)]
+          opacity-0 scale-95 transition-all duration-200
+          ${isDragging ? '' : 'group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100'}`}
+      >
+        <span className="inline-flex items-center gap-2">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#25D366]" aria-hidden="true" />
+          Chat with us on WhatsApp
+        </span>
+      </span>
     </div>
   );
 }

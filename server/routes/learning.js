@@ -236,7 +236,16 @@ router.get('/stats/:studentId', auth, async (req, res) => {
       },
       { present: 0, absent: 0, total: 0 }
     );
-    res.json({ avgScore, notesCount, quizzesAttempted: attempts.length, attendance });
+    // Latest attempts (oldest first) for the score-over-time chart.
+    const recent = await QuizAttempt.find({ student: studentId })
+      .sort({ submittedAt: -1 }).limit(20)
+      .populate('quiz', 'title subject')
+      .select('score submittedAt quiz').lean();
+    const recentAttempts = recent.reverse().map((r) => ({
+      _id: r._id, score: r.score, submittedAt: r.submittedAt,
+      title: r.quiz?.title || 'Quiz', subject: r.quiz?.subject || null,
+    }));
+    res.json({ avgScore, notesCount, quizzesAttempted: attempts.length, attendance, recentAttempts });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

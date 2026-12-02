@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   X, ChevronRight, ChevronLeft, GraduationCap, User,
-  CreditCard, CheckCircle, Phone, MapPin, AlertCircle, Heart,
+  CreditCard, CheckCircle, AlertCircle, Heart,
 } from 'lucide-react';
 import { initializePaystack } from '../utils/paystack';
 import api from '../utils/api';
@@ -150,7 +150,7 @@ export default function AdmissionModal({ school, admission, onClose }) {
 
   // ── Render ────────────────────────────────────────────────────────────────────
   return (
-    <div className="fixed inset-0 z-200 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-200 bg-black/65 flex items-center justify-center p-3 sm:p-4" onClick={onClose}>
       <div
         className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
@@ -158,8 +158,8 @@ export default function AdmissionModal({ school, admission, onClose }) {
         {/* Header */}
         <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-gray-100 shrink-0">
           <div>
-            <h2 className="text-base font-extrabold text-gray-900">Apply for Admission</h2>
-            <p className="text-xs text-gray-400 mt-0.5 truncate max-w-[280px]">{school.name}</p>
+            <h2 className="text-base font-medium text-gray-900">Apply for Admission</h2>
+            <p className="text-xs text-gray-400 mt-0.5 truncate max-w-70">{school.name}</p>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-700 transition p-1 rounded-lg hover:bg-gray-100">
             <X size={20} />
@@ -238,12 +238,12 @@ export default function AdmissionModal({ school, admission, onClose }) {
 
               {step < 3 ? (
                 <button onClick={next}
-                  className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-6 py-2.5 rounded-xl transition shadow-sm ml-auto">
+                  className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-6 py-2.5 rounded-full transition shadow-sm ml-auto">
                   Continue <ChevronRight size={15} />
                 </button>
               ) : (
                 <button onClick={handlePay} disabled={loading}
-                  className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-bold px-6 py-2.5 rounded-xl transition shadow-sm ml-auto">
+                  className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-bold px-6 py-2.5 rounded-full transition shadow-sm ml-auto">
                   <CreditCard size={15} />
                   {loading ? 'Processing…' : price > 0 ? `Pay ₦${price.toLocaleString()}` : 'Submit Application'}
                 </button>
@@ -524,7 +524,7 @@ function StepReview({ school, child, parent, selectedClass, price }) {
       {rows.filter(r => r[1]).map(([label, value]) => (
         <div key={label} className="flex items-start justify-between px-4 py-2 border-b border-gray-100 last:border-0">
           <span className="text-xs text-gray-400 whitespace-nowrap shrink-0 w-32">{label}</span>
-          <span className="text-xs font-semibold text-gray-800 text-right ml-2 break-words">{value}</span>
+          <span className="text-xs font-semibold text-gray-800 text-right ml-2 wrap-break-word">{value}</span>
         </div>
       ))}
     </div>
@@ -612,7 +612,7 @@ function SuccessScreen({ school, selectedClass, child, parent, onClose }) {
       </div>
       <p className="text-xs text-gray-400 max-w-xs">Track your application status in your <strong>Parent Dashboard</strong>.</p>
       <button onClick={onClose}
-        className="mt-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-8 py-2.5 rounded-xl transition text-sm shadow-sm">
+        className="mt-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-8 py-2.5 rounded-full transition text-sm shadow-sm">
         Done
       </button>
     </div>

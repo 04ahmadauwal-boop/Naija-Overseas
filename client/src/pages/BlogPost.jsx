@@ -29,7 +29,7 @@ function ReadingProgress() {
   }, []);
   return (
     <div className="fixed top-0 left-0 right-0 h-1 bg-gray-200 z-9999">
-      <div className="h-full bg-linear-to-r from-green-500 to-green-400 transition-all duration-100"
+      <div className="h-full bg-green-500 transition-all duration-100"
         style={{ width: `${pct}%` }} />
     </div>
   );
@@ -45,7 +45,7 @@ function BackToTop() {
   if (!show) return null;
   return (
     <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-      className="fixed bottom-8 right-6 z-50 w-11 h-11 bg-green-700 hover:bg-green-600 text-white rounded-full shadow-xl flex items-center justify-center transition-all hover:scale-110">
+      className="fixed bottom-8 right-6 z-50 w-11 h-11 bg-green-700 hover:bg-green-600 text-white rounded-full shadow-xl flex items-center justify-center transition-all ">
       <ChevronUp size={18} />
     </button>
   );
@@ -134,10 +134,10 @@ function RelatedCard({ post }) {
       className="group flex gap-3 p-3 rounded-xl hover:bg-gray-50 transition">
       {post.coverImage ? (
         <img src={post.coverImage} alt={post.title}
-          className="w-20 h-16 object-cover rounded-lg shrink-0 group-hover:scale-105 transition-transform" />
+          className="w-20 h-16 object-cover rounded-lg shrink-0 group-hover:scale-[1.03] transition-transform" />
       ) : (
-        <div className="w-20 h-16 bg-gray-100 rounded-lg shrink-0 flex items-center justify-center">
-          <BookOpen size={18} className="text-gray-300" />
+        <div className="w-20 h-16 bg-paper-deep shrink-0 flex items-end p-2" aria-hidden="true">
+          <span className="font-display text-[1.5rem] leading-none text-gray-900/60">{(post.category || "J").charAt(0)}</span>
         </div>
       )}
       <div className="min-w-0 flex-1">
@@ -207,7 +207,7 @@ export default function BlogPost() {
       <div className="text-center">
         <BookOpen className="text-gray-300 mx-auto mb-4" size={48} />
         <p className="text-gray-500 mb-4">Post not found.</p>
-        <Link to="/blog" className="bg-green-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-green-800 transition">
+        <Link to="/blog" className="bg-green-700 text-white px-5 py-2.5 rounded-full text-sm font-bold hover:bg-green-800 transition">
           Back to Blog
         </Link>
       </div>
@@ -224,13 +224,13 @@ export default function BlogPost() {
       <BackToTop />
 
       {/* ── HERO ─────────────────────────────────────────────────────── */}
-      <div className="relative w-full" style={{ height: '50vh', minHeight: '320px' }}>
+      <div className="relative w-full overflow-hidden" style={{ height: '50vh', minHeight: '320px' }}>
         {post.coverImage ? (
           <img src={post.coverImage} alt={post.title} className="w-full h-full object-cover scale-[1.02]" style={{ objectPosition: 'center 30%' }} />
         ) : (
-          <div className="w-full h-full bg-linear-to-br from-green-900 to-green-950" />
+          <div className="w-full h-full bg-green-900 " />
         )}
-        <div className="absolute inset-0 bg-linear-to-t from-gray-950 via-gray-950/60 to-gray-950/20" />
+        <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/55 to-black/15" />
 
         <div className="absolute inset-0 flex flex-col justify-end">
           <div className="max-w-4xl mx-auto px-4 pb-10 w-full">
@@ -239,16 +239,16 @@ export default function BlogPost() {
               <ArrowLeft size={13} className="group-hover:-translate-x-0.5 transition-transform" /> All Articles
             </Link>
             <div className="flex items-center gap-2 mb-3">
-              <span className={`inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full ${catMeta.color}`}>
+              <span className={`inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-sm ${catMeta.color}`}>
                 {post.category}
               </span>
               {post.readTime && (
-                <span className="inline-flex items-center gap-1 text-[11px] text-white/40 bg-white/10 backdrop-blur-sm px-2.5 py-1 rounded-full">
+                <span className="inline-flex items-center gap-1 text-[11px] text-white/40 bg-white/10 px-2.5 py-1 rounded-sm">
                   <Clock size={10} /> {post.readTime} min read
                 </span>
               )}
             </div>
-            <h1 className="text-2xl sm:text-3xl md:text-[2.6rem] font-extrabold text-white leading-[1.15] mb-5 max-w-3xl tracking-tight">
+            <h1 className="text-2xl sm:text-3xl md:text-[2.6rem] font-medium text-white leading-[1.15] mb-5 max-w-3xl tracking-tight">
               {post.title}
             </h1>
             <div className="flex flex-wrap items-center gap-4 text-xs text-white/45">
@@ -280,7 +280,7 @@ export default function BlogPost() {
               <div className="flex flex-wrap gap-1.5">
                 {post.tags?.map((tag) => (
                   <Link key={tag} to={`/blog?search=${encodeURIComponent(tag)}`}
-                    className="inline-flex items-center gap-1 text-xs bg-gray-100 hover:bg-green-100 hover:text-green-800 text-gray-600 px-2.5 py-1 rounded-full transition font-medium">
+                    className="inline-flex items-center gap-1 text-xs bg-gray-100 hover:bg-green-100 hover:text-green-800 text-gray-600 px-2.5 py-1 rounded-sm transition font-medium">
                     <Tag size={10} />{tag}
                   </Link>
                 ))}
@@ -301,8 +301,8 @@ export default function BlogPost() {
             </div>
 
             {/* Author card */}
-            <div className="mt-7 bg-linear-to-br from-gray-50 to-green-50/40 border border-gray-100 rounded-2xl p-5 flex gap-4 items-start">
-              <div className="w-12 h-12 rounded-xl bg-linear-to-br from-green-700 to-green-900 text-white flex items-center justify-center font-extrabold text-lg shrink-0 shadow-md">
+            <div className="mt-7 bg-gray-50 border border-gray-100 rounded-2xl p-5 flex gap-4 items-start">
+              <div className="w-12 h-12 rounded-xl bg-green-700 text-white flex items-center justify-center font-extrabold text-lg shrink-0 shadow-md">
                 {(post.author?.name || 'N')[0]}
               </div>
               <div>
@@ -316,7 +316,7 @@ export default function BlogPost() {
 
             {/* CTA */}
             <div className="mt-7 rounded-2xl overflow-hidden"
-              style={{ background: 'linear-gradient(135deg,#021a0e,#065f46)' }}>
+              style={{ background: '#122d21' }}>
               <div className="px-7 py-7 text-center">
                 <p className="font-extrabold text-white text-xl mb-1.5 tracking-tight">Ready to find your ideal school?</p>
                 <p className="text-green-300/70 text-sm mb-5 max-w-sm mx-auto leading-relaxed">
@@ -326,7 +326,7 @@ export default function BlogPost() {
                   <Link to="/" className="bg-white text-green-950 font-bold px-6 py-2.5 rounded-xl text-sm hover:bg-green-50 transition shadow-lg">
                     Compare Schools
                   </Link>
-                  <Link to="/study-abroad" className="border border-green-500/40 text-white font-semibold px-6 py-2.5 rounded-xl text-sm hover:bg-green-800/30 transition">
+                  <Link to="/study-abroad" className="border border-green-500/40 text-white font-semibold px-6 py-2.5 rounded-full text-sm hover:bg-green-800/30 transition">
                     Study Abroad →
                   </Link>
                 </div>
@@ -355,8 +355,8 @@ export default function BlogPost() {
               )}
 
               <div className="rounded-2xl p-5 text-white overflow-hidden relative"
-                style={{ background: 'linear-gradient(135deg,#052e16,#065f46)' }}>
-                <div className="absolute top-0 right-0 w-24 h-24 rounded-full bg-green-500/10 -translate-y-6 translate-x-6" />
+                style={{ background: '#122d21' }}>
+                <div className="absolute top-0 right-0 w-24 h-24 rounded-full bg-green-500/10 translate-x-6" />
                 <div className="absolute bottom-0 left-0 w-16 h-16 rounded-full bg-green-400/10 translate-y-4 -translate-x-4" />
                 <div className="relative">
                   <p className="font-bold text-sm mb-0.5">Get weekly education tips</p>

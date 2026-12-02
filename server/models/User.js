@@ -50,6 +50,16 @@ const userSchema = new mongoose.Schema(
     learningStyle: { type: String },
     profilePhoto:          { type: String },
     profilePhotoPublicId:  { type: String },
+    // Unfinished "Become a tutor" application — saved so the applicant can finish later.
+    // select:false keeps it out of normal user/auth responses.
+    tutorDraft: {
+      type: new mongoose.Schema({
+        data:      { type: mongoose.Schema.Types.Mixed },
+        step:      { type: Number, default: 0 },
+        updatedAt: { type: Date },
+      }, { _id: false }),
+      select: false,
+    },
     // Google Calendar OAuth tokens (tutors only)
     googleTokens: {
       accessToken:  { type: String },

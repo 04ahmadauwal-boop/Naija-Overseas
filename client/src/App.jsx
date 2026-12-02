@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import Navbar from './components/Navbar';
@@ -50,6 +51,12 @@ import AllReviews from './pages/AllReviews';
 import BookSession from './pages/schedule/BookSession';
 import SchedulePage from './pages/schedule/SchedulePage';
 import SubscribePage from './pages/schedule/SubscribePage';
+import TutorApplicationBanner from './components/TutorApplicationBanner';
+
+import { warmUpApi } from './utils/api';
+
+// Sign-in and password pages use their own focused layout (no site header/footer).
+const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password/', '/set-password/', '/verify-email/'];
 
 function AdminRoute({ children }) {
   const { user, loading } = useAuth();
@@ -84,11 +91,15 @@ function LearningRoute({ children }) {
 
 export default function App() {
   const location = useLocation();
-  const isShellless = location.pathname.startsWith('/admin') || location.pathname.startsWith('/dashboard') || location.pathname === '/dashboard/tutor' || location.pathname === '/student-onboarding' || location.pathname.startsWith('/learning') || location.pathname.startsWith('/schedule') || location.pathname.startsWith('/book/') || location.pathname.startsWith('/subscribe/');
+
+  // Wake the backend as soon as anyone opens the site (it sleeps when idle)
+  useEffect(() => { warmUpApi(); }, []);
+  const isShellless = location.pathname.startsWith('/admin') || location.pathname.startsWith('/dashboard') || location.pathname === '/dashboard/tutor' || location.pathname === '/student-onboarding' || location.pathname.startsWith('/learning') || location.pathname.startsWith('/schedule') || location.pathname.startsWith('/book/') || location.pathname.startsWith('/subscribe/') || AUTH_PATHS.some((p) => location.pathname.startsWith(p));
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
       {!isShellless && <Navbar />}
+      {!isShellless && <TutorApplicationBanner />}
       <main className="flex-1">
         <Routes>
           <Route path="/" element={<Home />} />
@@ -150,7 +161,7 @@ export default function App() {
       </main>
       {!isShellless && <Footer />}
 
-      <DraggableWhatsApp />
+      {!isShellless && <DraggableWhatsApp />}
     </div>
   );
 }

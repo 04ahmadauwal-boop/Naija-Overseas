@@ -17,7 +17,14 @@ const studyAbroadSchema = new mongoose.Schema(
       enum: ['submitted', 'in-review', 'documents-requested', 'admitted', 'rejected'],
       default: 'submitted',
     },
-    notes: { type: String },
+    notes: { type: String },        // internal — admins only
+    studentNote: { type: String },  // latest message to the student
+    statusHistory: [{
+      status: { type: String },
+      note:   { type: String },     // what the student was told
+      by:     { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      at:     { type: Date, default: Date.now },
+    }],
   },
   { timestamps: true }
 );

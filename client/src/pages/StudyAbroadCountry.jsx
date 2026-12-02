@@ -1,30 +1,18 @@
 import { useState, useEffect } from 'react';
 import { Link, useParams, Navigate } from 'react-router-dom';
 import {
-  Globe, BookOpen, FileText, CheckCircle, ArrowRight, ArrowLeft,
+  Globe, BookOpen, CheckCircle, ArrowRight,
   Users, Award, Shield, GraduationCap, MapPin, TrendingUp, Clock, Star,
-  X, ChevronLeft, ChevronRight
+  X, ChevronLeft, ChevronRight, Mail, Phone
 } from 'lucide-react';
 import api from '../utils/api';
+import PageHero from '../components/PageHero';
+import { ConsultAside, ConsultMobileHeader, ConsultSteps } from '../components/ConsultModalParts';
+import { Section, SectionHead, RuledList, Quotes, pillPrimary, pillOutline, pillMarigold, textLink } from '../components/Editorial';
 import toast from 'react-hot-toast';
 import { initializePaystack } from '../utils/paystack';
 
 /* ─── HELPERS ────────────────────────────────────────────────── */
-
-function UniLogo({ name }) {
-  const [failed, setFailed] = useState(false);
-  const abbr = name.split(' ').filter(w => w.length > 1).slice(0, 3).map(w => w[0]).join('');
-  const url = UNI_LOGOS[name];
-  if (!url || failed) return <span>{abbr}</span>;
-  return (
-    <img
-      src={url}
-      alt={name}
-      className="w-full h-full object-contain p-1 bg-white rounded-xl"
-      onError={() => setFailed(true)}
-    />
-  );
-}
 
 function FlagImg({ code, w = 40, className = '' }) {
   return (
@@ -37,72 +25,13 @@ function FlagImg({ code, w = 40, className = '' }) {
 }
 
 /* ─── UNIVERSITY LOGOS ───────────────────────────────────────── */
-const UNI_LOGOS = {
-  // UK
-  'University of Oxford':           'https://logo.clearbit.com/ox.ac.uk',
-  'University of Cambridge':        'https://logo.clearbit.com/cam.ac.uk',
-  'Imperial College London':        'https://logo.clearbit.com/imperial.ac.uk',
-  'University College London':      'https://logo.clearbit.com/ucl.ac.uk',
-  'London School of Economics':     'https://logo.clearbit.com/lse.ac.uk',
-  'University of Manchester':       'https://logo.clearbit.com/manchester.ac.uk',
-  // Canada
-  'University of Toronto':          'https://logo.clearbit.com/utoronto.ca',
-  'University of British Columbia': 'https://logo.clearbit.com/ubc.ca',
-  'McGill University':              'https://logo.clearbit.com/mcgill.ca',
-  'McMaster University':            'https://logo.clearbit.com/mcmaster.ca',
-  'University of Waterloo':         'https://logo.clearbit.com/uwaterloo.ca',
-  'York University':                'https://logo.clearbit.com/yorku.ca',
-  // USA
-  'Harvard University':                   'https://logo.clearbit.com/harvard.edu',
-  'Massachusetts Institute of Technology':'https://logo.clearbit.com/mit.edu',
-  'Stanford University':                  'https://logo.clearbit.com/stanford.edu',
-  'Yale University':                      'https://logo.clearbit.com/yale.edu',
-  'Columbia University':                  'https://logo.clearbit.com/columbia.edu',
-  'University of Michigan':               'https://logo.clearbit.com/umich.edu',
-  // Australia
-  'University of Melbourne':       'https://logo.clearbit.com/unimelb.edu.au',
-  'Australian National University':'https://logo.clearbit.com/anu.edu.au',
-  'University of Sydney':          'https://logo.clearbit.com/sydney.edu.au',
-  'University of Queensland':      'https://logo.clearbit.com/uq.edu.au',
-  'Monash University':             'https://logo.clearbit.com/monash.edu',
-  'UNSW Sydney':                   'https://logo.clearbit.com/unsw.edu.au',
-  // Germany
-  'TU Munich':                  'https://logo.clearbit.com/tum.de',
-  'LMU Munich':                 'https://logo.clearbit.com/lmu.de',
-  'Heidelberg University':      'https://logo.clearbit.com/uni-heidelberg.de',
-  'RWTH Aachen':                'https://logo.clearbit.com/rwth-aachen.de',
-  'Freie Universität Berlin':   'https://logo.clearbit.com/fu-berlin.de',
-  'ESMT Berlin':                'https://logo.clearbit.com/esmt.org',
-  // Ireland
-  'Trinity College Dublin':         'https://logo.clearbit.com/tcd.ie',
-  'University College Dublin':      'https://logo.clearbit.com/ucd.ie',
-  'NUI Galway':                     'https://logo.clearbit.com/universityofgalway.ie',
-  'University College Cork':        'https://logo.clearbit.com/ucc.ie',
-  'Dublin City University':         'https://logo.clearbit.com/dcu.ie',
-  'Maynooth University':            'https://logo.clearbit.com/maynoothuniversity.ie',
-  // Netherlands
-  'University of Amsterdam':          'https://logo.clearbit.com/uva.nl',
-  'Delft University of Technology':   'https://logo.clearbit.com/tudelft.nl',
-  'Erasmus University Rotterdam':     'https://logo.clearbit.com/eur.nl',
-  'Utrecht University':               'https://logo.clearbit.com/uu.nl',
-  'Leiden University':                'https://logo.clearbit.com/leidenuniv.nl',
-  'Wageningen University':            'https://logo.clearbit.com/wur.nl',
-  // New Zealand
-  'University of Auckland':             'https://logo.clearbit.com/auckland.ac.nz',
-  'University of Otago':                'https://logo.clearbit.com/otago.ac.nz',
-  'Victoria University of Wellington':  'https://logo.clearbit.com/wgtn.ac.nz',
-  'University of Canterbury':           'https://logo.clearbit.com/canterbury.ac.nz',
-  'Massey University':                  'https://logo.clearbit.com/massey.ac.nz',
-  'Auckland University of Technology':  'https://logo.clearbit.com/aut.ac.nz',
-};
-
 /* ─── COUNTRY DATA ───────────────────────────────────────────── */
 
 const COUNTRY_DATA = {
   'united-kingdom': {
     country: 'United Kingdom', code: 'gb',
-    heroImage: 'https://images.unsplash.com/photo-1529516548873-9ce57c8f155e?auto=format&fit=crop&w=1920&q=80',
-    accent: 'from-blue-950/90 via-blue-900/70 to-blue-950/40',
+    heroImage: 'https://images.unsplash.com/photo-1612563958093-2c3bcfbd8760?auto=format&fit=crop&w=1920&q=80',
+    accent: 'from-blue-950/90 to-blue-950/90',
     tagline: 'World-Class Education, Centuries of Excellence',
     intro: 'The United Kingdom is home to some of the world\'s most prestigious universities, including Oxford and Cambridge, which have shaped global leaders, Nobel laureates, and industry pioneers for over 800 years. A UK degree is globally recognised and respected by employers across every industry and continent. With 3-year undergraduate degrees and a 2-year post-study work visa, the UK remains one of the most practical international study destinations for Nigerian students.',
     quickStats: [['130+', 'Universities'], ['£10k–£25k', 'Tuition/Year'], ['3–4 Weeks', 'Visa Processing'], ['2 Years', 'Post-Study Visa']],
@@ -142,7 +71,7 @@ const COUNTRY_DATA = {
   'canada': {
     country: 'Canada', code: 'ca',
     heroImage: 'https://images.unsplash.com/photo-1503614472-8c93d56e92ce?auto=format&fit=crop&w=1920&q=80',
-    accent: 'from-red-950/90 via-red-900/70 to-red-950/40',
+    accent: 'from-red-950/90 to-red-950/90',
     tagline: 'Quality Education with Permanent Residency Pathway',
     intro: 'Canada is a global leader in higher education, innovation, and quality of life. With world-class universities, affordable tuition compared to the US and UK, and one of the clearest pathways to Permanent Residency through the Post-Graduate Work Permit (PGWP), Canada is the top choice for Nigerian students looking to build a long-term future abroad. Over 400,000 study permits are issued annually.',
     quickStats: [['100+', 'Universities'], ['CAD 15k–35k', 'Tuition/Year'], ['4–8 Weeks', 'Visa Processing'], ['Up to 3 Years', 'Post-Study PGWP']],
@@ -182,7 +111,7 @@ const COUNTRY_DATA = {
   'united-states': {
     country: 'United States', code: 'us',
     heroImage: 'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1920&q=80',
-    accent: 'from-indigo-950/90 via-indigo-900/70 to-indigo-950/40',
+    accent: 'from-indigo-950/90 to-indigo-950/90',
     tagline: "Home to the World's Most Prestigious Universities",
     intro: 'The United States hosts more top-ranked universities than any other country in the world. From Ivy League institutions to state universities with world-leading research facilities, the US offers unmatched academic excellence, strong alumni networks, and life-changing scholarship opportunities. Billions in financial aid are awarded annually to international students, making the US accessible beyond its headline tuition costs.',
     quickStats: [['4,000+', 'Universities'], ['USD 20k–55k', 'Tuition/Year'], ['3–5 Months', 'Visa Processing'], ['OPT/CPT', 'Work Authorization']],
@@ -222,7 +151,7 @@ const COUNTRY_DATA = {
   'australia': {
     country: 'Australia', code: 'au',
     heroImage: 'https://images.unsplash.com/photo-1523482580672-f109ba8cb9be?auto=format&fit=crop&w=1920&q=80',
-    accent: 'from-yellow-950/90 via-yellow-900/70 to-yellow-950/40',
+    accent: 'from-yellow-950/90 to-yellow-950/90',
     tagline: 'World-Class Education with Post-Study Work Rights',
     intro: 'Australia is the third most popular destination for international students, offering exceptional education quality, a relaxed lifestyle, stunning natural landscapes, and generous post-study work rights. With 8 world-class research universities (the Group of Eight) and 40+ institutions, Australia offers globally recognised programs in medicine, engineering, business, and the sciences — alongside one of the highest minimum wages in the world.',
     quickStats: [['43+', 'Universities'], ['AUD 20k–45k', 'Tuition/Year'], ['4–6 Weeks', 'Visa Processing'], ['2–4 Years', 'Post-Study Visa']],
@@ -262,7 +191,7 @@ const COUNTRY_DATA = {
   'germany': {
     country: 'Germany', code: 'de',
     heroImage: 'https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=1920&q=80',
-    accent: 'from-gray-950/90 via-gray-900/70 to-gray-950/40',
+    accent: 'from-black/90 to-black/90',
     tagline: 'Tuition-Free World-Class Education in the Heart of Europe',
     intro: 'Germany offers one of the world\'s most remarkable study opportunities: public universities that charge little or no tuition fees for international students. With world-class engineering, science, and business schools — and as the economic powerhouse of Europe — Germany offers exceptional career opportunities alongside affordable education. Most German public universities charge only a semester contribution of €100–€350, covering transport and administration.',
     quickStats: [['380+', 'Universities'], ['€0–€3,000', 'Public Tuition/Year'], ['6–12 Weeks', 'Visa Processing'], ['18 Months', 'Job-Seeker Visa']],
@@ -301,8 +230,8 @@ const COUNTRY_DATA = {
 
   'ireland': {
     country: 'Ireland', code: 'ie',
-    heroImage: 'https://images.unsplash.com/photo-1548681528-6a5c45b66b42?auto=format&fit=crop&w=1920&q=80',
-    accent: 'from-green-950/90 via-green-900/70 to-green-950/40',
+    heroImage: 'https://images.unsplash.com/photo-1530608031805-8e170c1b793a?auto=format&fit=crop&w=1920&q=80',
+    accent: 'from-green-950/90 to-green-950/90',
     tagline: 'English-Speaking EU Gateway with 2-Year Stay-Back Permission',
     intro: 'Ireland is a hidden gem for international students — an English-speaking country within the European Union, home to Google, Meta, Apple, and Amazon European HQs, with world-class universities and a generous 2-year stay-back permission after graduation. Ireland offers an exceptional balance of academic quality, tech career opportunity, and quality of life, all in a welcoming, English-speaking environment.',
     quickStats: [['30+', 'Universities & Colleges'], ['€10k–€25k', 'Tuition/Year'], ['6–8 Weeks', 'Visa Processing'], ['2 Years', 'Graduate Stay-Back']],
@@ -342,7 +271,7 @@ const COUNTRY_DATA = {
   'netherlands': {
     country: 'Netherlands', code: 'nl',
     heroImage: 'https://images.unsplash.com/photo-1512470876302-972faa2aa9a4?auto=format&fit=crop&w=1920&q=80',
-    accent: 'from-orange-950/90 via-orange-900/70 to-orange-950/40',
+    accent: 'from-orange-950/90 to-orange-950/90',
     tagline: '2,200+ English Programs in the Heart of Europe',
     intro: 'The Netherlands offers over 2,200 programs taught entirely in English — more than any other non-English-speaking country in the world. With world-class universities, a highly international student community, and excellent quality of life in Amsterdam, Rotterdam, and Delft, the Netherlands delivers a full European education experience with outstanding career prospects across the EU.',
     quickStats: [['50+', 'Universities'], ['€8k–€20k', 'Tuition/Year'], ['4–8 Weeks', 'Visa Processing'], ['1 Year', 'Orientation Permit']],
@@ -380,8 +309,8 @@ const COUNTRY_DATA = {
 
   'new-zealand': {
     country: 'New Zealand', code: 'nz',
-    heroImage: 'https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1920&q=80',
-    accent: 'from-teal-950/90 via-teal-900/70 to-teal-950/40',
+    heroImage: 'https://images.unsplash.com/photo-1595125989588-36d745a2a828?auto=format&fit=crop&w=1920&q=80',
+    accent: 'from-teal-950/90 to-teal-950/90',
     tagline: 'Safe, Welcoming & Beautiful — Study in Paradise',
     intro: 'New Zealand is the perfect destination for students seeking world-class education in a safe, stunning natural environment. With 8 universities, a relaxed and welcoming culture, and post-study work rights of 1–3 years, New Zealand offers a fantastic balance of academic excellence and quality of life. Auckland consistently ranks among the world\'s most liveable cities, and the country is globally recognised for its warmth toward international students.',
     quickStats: [['8', 'Universities'], ['NZD 22k–40k', 'Tuition/Year'], ['4–8 Weeks', 'Visa Processing'], ['1–3 Years', 'Post-Study Visa']],
@@ -587,360 +516,173 @@ export default function StudyAbroadCountry() {
   return (
     <div>
 
-      {/* ── HERO ─────────────────────────────────────────────── */}
-      <section className="relative min-h-[30vh] flex flex-col justify-end overflow-hidden">
-        <div className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url('${data.heroImage}')` }} />
-        <div className={`absolute inset-0 bg-linear-to-r ${data.accent}`} />
-        <div className="absolute inset-0 bg-linear-to-t from-black/70 via-transparent to-black/20" />
-
-        <div className="relative z-10 max-w-7xl mx-auto px-4 pb-16 pt-10 w-full">
-          {/* Breadcrumb */}
-          <div className="flex items-center gap-2 text-white/50 text-xs mb-8">
-            <Link to="/" className="hover:text-white transition">Home</Link>
-            <span>/</span>
-            <Link to="/study-abroad" className="hover:text-white transition">Study Abroad</Link>
-            <span>/</span>
-            <span className="text-white font-semibold">{data.country}</span>
-          </div>
-
-          <div className="max-w-4xl">
-            <div className="flex items-center gap-4 mb-5">
-              <FlagImg code={data.code} w={80} className="h-12 rounded-md shadow-lg" />
-              <span className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm border border-white/25 text-white text-xs font-semibold px-3 py-1.5 rounded-full">
-                <Globe size={12} /> Study Abroad Destination
-              </span>
+      <PageHero
+        label={<><Link to="/study-abroad" className="underline underline-offset-4 decoration-gray-400 hover:text-gray-900">Study abroad</Link> <span aria-hidden="true">/</span> {data.country}</>}
+        title={<>Study in <span className="italic">{data.country}</span></>}
+        intro={data.tagline}
+        image={data.heroImage}
+        imageAlt={`Campus scene in ${data.country}`}
+      >
+        <dl className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-5 max-w-2xl">
+          {data.quickStats.map(([n, l]) => (
+            <div key={l} className="pt-2 border-t border-gray-900 flex flex-col-reverse">
+              <dt className="mt-1 text-[13px] text-gray-600">{l}</dt>
+              <dd className="font-display text-[1.6rem] leading-none text-gray-900 tabular-nums">{n}</dd>
             </div>
-
-            <h1 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-extrabold text-white mb-4 leading-tight">
-              Study in <span className="text-green-400">{data.country}</span>
-            </h1>
-            <p className="text-white/80 text-lg md:text-xl mb-8 max-w-2xl leading-relaxed">{data.tagline}</p>
-
-            {/* Quick stat chips */}
-            <div className="flex flex-wrap gap-3 mb-8">
-              {data.quickStats.map(([n, l]) => (
-                <div key={l} className="bg-white/15 backdrop-blur-sm border border-white/20 rounded-xl px-4 py-2.5 text-center min-w-22.5">
-                  <div className="text-white font-extrabold text-base leading-none">{n}</div>
-                  <div className="text-white/60 text-[11px] mt-0.5">{l}</div>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-              <button onClick={() => setShowForm(true)}
-                className="flex items-center gap-2 bg-green-600 text-white font-bold px-8 py-4 rounded-xl hover:bg-green-700 transition shadow-lg">
-                Book a Consultation <ArrowRight size={16} />
-              </button>
-              <Link to="/study-abroad"
-                className="flex items-center gap-2 border border-white/30 text-white font-semibold px-6 py-4 rounded-xl hover:bg-white/10 transition">
-                <ArrowLeft size={15} /> All Destinations
-              </Link>
-            </div>
-          </div>
+          ))}
+        </dl>
+        <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <button type="button" onClick={() => setShowForm(true)}
+            className="inline-flex items-center gap-2 h-12 px-6 rounded-full bg-gray-900 text-white text-[15px] font-semibold hover:bg-green-700 transition-colors">
+            Book a consultation <ArrowRight size={16} aria-hidden="true" />
+          </button>
+          <Link to="/study-abroad" className="min-h-11 inline-flex items-center text-[15px] font-semibold text-gray-900 underline underline-offset-4 decoration-gray-400 hover:decoration-gray-900">
+            All destinations
+          </Link>
         </div>
-      </section>
+      </PageHero>
 
-      {/* ── INTRO ────────────────────────────────────────────── */}
-      <section className="py-16 px-4 bg-white">
-        <div className="max-w-5xl mx-auto">
-          <div className="inline-block bg-green-50 text-green-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4">
-            Why {data.country}?
-          </div>
-          <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 mb-5 max-w-3xl leading-tight">
-            Your Complete Guide to Studying in {data.country}
-          </h2>
-          <p className="text-gray-500 leading-relaxed text-sm md:text-base max-w-3xl">{data.intro}</p>
-        </div>
-      </section>
-
-      {/* ── WHY STUDY HERE ───────────────────────────────────── */}
-      <section className="py-16 px-4 bg-gray-50">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-10">
-            <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 mb-3">
-              Why Study in {data.country}?
+      {/* ── WHY STUDY HERE (with intro) ──────────────────────── */}
+      <Section tone="white">
+        <div className="grid lg:grid-cols-12 gap-x-12 gap-y-10 mb-14">
+          <div className="lg:col-span-5">
+            <h2 className="font-display font-light text-[2.4rem] sm:text-[3.1rem] leading-[0.98] tracking-[-0.035em] text-gray-900">
+              Why {data.country} <span className="text-gray-400" aria-hidden="true">/</span>
             </h2>
-            <p className="text-gray-500 text-sm max-w-xl mx-auto">
-              Key reasons why thousands of Nigerian students choose {data.country} every year.
-            </p>
           </div>
-          <div className="grid md:grid-cols-3 gap-5">
-            {data.whyStudyHere.map(({ icon: Icon, title, desc }) => (
-              <div key={title} className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm hover:shadow-md transition">
-                <div className="w-11 h-11 bg-green-100 rounded-xl flex items-center justify-center mb-4">
-                  <Icon size={20} className="text-green-700" />
-                </div>
-                <h3 className="font-extrabold text-gray-900 mb-2 text-sm">{title}</h3>
-                <p className="text-gray-500 text-xs leading-relaxed">{desc}</p>
-              </div>
-            ))}
-          </div>
+          <p className="lg:col-span-7 text-[17px] sm:text-[18px] leading-relaxed text-gray-700 max-w-[64ch]">{data.intro}</p>
         </div>
-      </section>
+        <RuledList items={data.whyStudyHere} />
+      </Section>
 
       {/* ── TOP UNIVERSITIES ─────────────────────────────────── */}
-      <section className="py-16 px-4 bg-white">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-10">
-            <div className="inline-block bg-green-50 text-green-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-3">
-              Top Picks
-            </div>
-            <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 mb-3">
-              Top Universities in {data.country}
-            </h2>
-            <p className="text-gray-500 text-sm max-w-xl mx-auto">
-              We are official partners with leading universities in {data.country}. Here are our top recommendations.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {data.topUniversities.map(({ name, rank, location, type, programs, tuition }) => (
-              <div key={name} className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition group">
-                <div className="flex items-start justify-between mb-4">
-                  <div className="w-12 h-12 bg-green-700 rounded-xl flex items-center justify-center text-white font-extrabold text-xs shrink-0 overflow-hidden">
-                    <UniLogo name={name} />
-                  </div>
-                  <span className="text-[11px] bg-green-50 text-green-700 font-semibold px-2.5 py-1 rounded-full text-center leading-tight">{rank}</span>
-                </div>
-                <h3 className="font-extrabold text-gray-900 text-sm mb-1.5 group-hover:text-green-700 transition leading-snug">{name}</h3>
-                <div className="flex items-center gap-1.5 text-xs text-gray-400 mb-3">
-                  <MapPin size={11} /> {location}
-                  <span className="ml-1 bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full text-[10px]">{type}</span>
-                </div>
-                <div className="flex flex-wrap gap-1 mb-3">
-                  {programs.slice(0, 3).map(p => (
-                    <span key={p} className="text-[11px] bg-gray-50 text-gray-600 px-2 py-0.5 rounded-full border border-gray-100">{p}</span>
-                  ))}
-                  {programs.length > 3 && (
-                    <span className="text-[11px] text-gray-400">+{programs.length - 3} more</span>
-                  )}
-                </div>
-                <div className="flex items-center justify-between pt-3 border-t border-gray-50">
-                  <span className="text-xs text-gray-500 font-medium">{tuition}</span>
-                  <button onClick={() => setShowForm(true)}
-                    className="text-green-700 text-xs font-bold flex items-center gap-1 hover:gap-1.5 transition-all">
-                    Apply <ArrowRight size={11} />
-                  </button>
-                </div>
+      <Section tone="paper">
+        <SectionHead title="Universities" label={`Top picks in ${data.country}`}
+          intro="Universities our counsellors recommend most often for Nigerian applicants. Fees are per year for international students." />
+        <div className="border-t border-gray-900">
+          {data.topUniversities.map(({ name, rank, location, type, programs, tuition }) => (
+            <div key={name} className="grid sm:grid-cols-12 gap-x-6 gap-y-2 py-6 border-b border-gray-900/15 items-baseline">
+              <div className="sm:col-span-5">
+                <h3 className="font-display text-[1.45rem] leading-tight text-gray-900">{name}</h3>
+                <p className="mt-1 text-[14px] text-gray-600">{location} · {type}</p>
               </div>
-            ))}
-          </div>
-
-          <div className="mt-8 text-center">
-            <button onClick={() => setShowForm(true)}
-              className="inline-flex items-center gap-2 bg-green-700 text-white font-bold px-8 py-4 rounded-xl hover:bg-green-800 transition">
-              Get Personalised University Shortlist <ArrowRight size={16} />
-            </button>
-          </div>
+              <p className="sm:col-span-3 text-[14px] text-gray-700">{programs.slice(0, 3).join(', ')}{programs.length > 3 ? ` +${programs.length - 3}` : ''}</p>
+              <div className="sm:col-span-3 text-[14px]">
+                <span className="block text-gray-900 font-medium tabular-nums">{tuition}</span>
+                <span className="block text-gray-600">{rank}</span>
+              </div>
+              <div className="sm:col-span-1 sm:text-right">
+                <button type="button" onClick={() => setShowForm(true)} className={`${textLink} text-gray-900`}>Apply</button>
+              </div>
+            </div>
+          ))}
         </div>
-      </section>
+        <button type="button" onClick={() => setShowForm(true)} className={`mt-12 ${pillPrimary}`}>
+          Get a personalised shortlist <ArrowRight size={16} aria-hidden="true" />
+        </button>
+      </Section>
 
-      {/* ── VISA GUIDE ───────────────────────────────────────── */}
-      <section className="py-16 px-4 bg-gray-50">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-10">
-            <div className="inline-block bg-purple-50 text-purple-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-3">
-              Visa Info
-            </div>
-            <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 mb-3">
-              {data.country} Student Visa Guide
+      {/* ── VISA + COSTS ─────────────────────────────────────── */}
+      <Section tone="white">
+        <div className="grid lg:grid-cols-12 gap-x-12 gap-y-16">
+          <div className="lg:col-span-6">
+            <h2 className="font-display font-light text-[2.2rem] sm:text-[2.8rem] leading-[1] tracking-[-0.03em] text-gray-900">
+              The visa <span className="text-gray-400" aria-hidden="true">/</span>
             </h2>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm">
-              <h3 className="font-extrabold text-gray-900 mb-5 flex items-center gap-2.5">
-                <div className="w-9 h-9 bg-purple-100 rounded-xl flex items-center justify-center shrink-0">
-                  <Shield size={16} className="text-purple-700" />
+            <p className="mt-3 text-[15px] font-semibold text-gray-900">{data.visa.name}</p>
+            <dl className="mt-6 border-t border-gray-900">
+              {[['Processing time', data.visa.processingTime], ['Work while studying', data.visa.workRights], ['After graduation', data.visa.postStudy]].map(([k, v]) => (
+                <div key={k} className="grid grid-cols-5 gap-4 py-3.5 border-b border-gray-900/15">
+                  <dt className="col-span-2 text-[14px] text-gray-600">{k}</dt>
+                  <dd className="col-span-3 text-[15px] text-gray-900">{v}</dd>
                 </div>
-                {data.visa.name}
-              </h3>
-              <div className="space-y-1">
-                {[
-                  ['Processing Time', data.visa.processingTime, Clock],
-                  ['Work Rights', data.visa.workRights, TrendingUp],
-                  ['Post-Study Visa', data.visa.postStudy, GraduationCap],
-                ].map(([label, value, Icon]) => (
-                  <div key={label} className="flex items-start gap-3 py-3.5 border-b border-gray-50 last:border-0">
-                    <div className="w-9 h-9 bg-green-50 rounded-xl flex items-center justify-center shrink-0">
-                      <Icon size={14} className="text-green-700" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-400 font-medium">{label}</p>
-                      <p className="text-sm text-gray-800 font-semibold mt-0.5">{value}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm">
-              <h3 className="font-extrabold text-gray-900 mb-5 flex items-center gap-2.5">
-                <div className="w-9 h-9 bg-blue-100 rounded-xl flex items-center justify-center shrink-0">
-                  <FileText size={16} className="text-blue-700" />
-                </div>
-                Visa Requirements
-              </h3>
-              <ul className="space-y-3">
-                {data.visa.requirements.map((req, i) => (
-                  <li key={i} className="flex items-start gap-2.5 text-sm text-gray-600">
-                    <CheckCircle size={15} className="text-green-500 shrink-0 mt-0.5" />
-                    {req}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── COSTS ────────────────────────────────────────────── */}
-      <section className="py-16 px-4 bg-white">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-10">
-            <div className="inline-block bg-orange-50 text-orange-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-3">
-              Budget Planning
-            </div>
-            <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 mb-3">
-              Cost of Studying in {data.country}
-            </h2>
-            <p className="text-gray-500 text-sm max-w-lg mx-auto">
-              Estimated annual costs for Nigerian students. Scholarships can significantly reduce tuition expenses.
-            </p>
-          </div>
-
-          <div className="bg-gray-50 rounded-2xl border border-gray-100 overflow-hidden">
-            {[
-              ['Tuition Fees', data.costs.tuition, 'bg-green-600'],
-              ['Accommodation', data.costs.accommodation, 'bg-blue-600'],
-              ['Food & Groceries', data.costs.food, 'bg-purple-600'],
-              ['Transport', data.costs.transport, 'bg-orange-500'],
-            ].map(([label, value, color], i) => (
-              <div key={label} className={`flex items-center justify-between px-7 py-4 ${i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}`}>
-                <div className="flex items-center gap-3">
-                  <div className={`w-2.5 h-2.5 rounded-full ${color}`} />
-                  <span className="text-sm text-gray-700 font-medium">{label}</span>
-                </div>
-                <span className="text-sm font-bold text-gray-900">{value}</span>
-              </div>
-            ))}
-            <div className="flex items-center justify-between px-7 py-5 bg-green-700 text-white">
-              <span className="font-bold text-sm">Estimated Annual Total</span>
-              <span className="font-extrabold text-lg">{data.costs.totalEstimate}</span>
-            </div>
-          </div>
-          <p className="text-gray-400 text-xs mt-3 text-center">
-            *Estimates vary by city, lifestyle and institution. Contact us to get a personalised cost breakdown.
-          </p>
-        </div>
-      </section>
-
-      {/* ── REQUIREMENTS + COURSES ───────────────────────────── */}
-      <section className="py-16 px-4 bg-gray-50">
-        <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-6">
-          <div className="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm">
-            <div className="flex items-center gap-3 mb-5">
-              <div className="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center shrink-0">
-                <FileText size={18} className="text-green-700" />
-              </div>
-              <h3 className="font-extrabold text-gray-900">Admission Requirements</h3>
-            </div>
-            <ul className="space-y-3">
-              {data.requirements.map((req, i) => (
-                <li key={i} className="flex items-start gap-2.5 text-sm text-gray-600">
-                  <CheckCircle size={15} className="text-green-500 shrink-0 mt-0.5" />
-                  {req}
-                </li>
+              ))}
+            </dl>
+            <p className="mt-8 text-[12px] font-semibold uppercase tracking-[0.16em] text-gray-600">What you will need</p>
+            <ul className="mt-3">
+              {data.visa.requirements.map((req) => (
+                <li key={req} className="py-2.5 border-b border-gray-900/10 text-[15px] text-gray-800">— {req}</li>
               ))}
             </ul>
-            <div className="mt-5 p-4 bg-blue-50 rounded-xl border border-blue-100">
-              <p className="text-xs text-blue-600 font-semibold uppercase tracking-wider">Intake Dates</p>
-              <p className="text-sm text-blue-900 font-bold mt-1">{data.intakes}</p>
-            </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm">
-            <div className="flex items-center gap-3 mb-5">
-              <div className="w-10 h-10 bg-purple-100 rounded-xl flex items-center justify-center shrink-0">
-                <BookOpen size={18} className="text-purple-700" />
-              </div>
-              <h3 className="font-extrabold text-gray-900">Popular Courses</h3>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {data.popularCourses.map(c => (
-                <span key={c}
-                  className="text-sm bg-gray-50 text-gray-700 font-medium px-4 py-2 rounded-xl border border-gray-100 hover:border-green-300 hover:bg-green-50 hover:text-green-700 transition cursor-default">
-                  {c}
-                </span>
+          <div className="lg:col-span-5 lg:col-start-8">
+            <h2 className="font-display font-light text-[2.2rem] sm:text-[2.8rem] leading-[1] tracking-[-0.03em] text-gray-900">
+              The cost <span className="text-gray-400" aria-hidden="true">/</span>
+            </h2>
+            <p className="mt-3 text-[15px] text-gray-700">Estimated yearly costs for a Nigerian student. Scholarships can reduce tuition significantly.</p>
+            <dl className="mt-6 border-t border-gray-900">
+              {[['Tuition', data.costs.tuition], ['Accommodation', data.costs.accommodation], ['Food and groceries', data.costs.food], ['Transport', data.costs.transport]].map(([k, v]) => (
+                <div key={k} className="flex items-baseline justify-between gap-4 py-3.5 border-b border-gray-900/15">
+                  <dt className="text-[15px] text-gray-700">{k}</dt>
+                  <dd className="text-[15px] text-gray-900 tabular-nums text-right">{v}</dd>
+                </div>
               ))}
+            </dl>
+            <div className="mt-6 bg-yellow-400 text-gray-900 p-6">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.16em]">Estimated total per year</p>
+              <p className="mt-2 font-display font-light text-[2.25rem] leading-none tracking-[-0.02em] tabular-nums">{data.costs.totalEstimate}</p>
             </div>
-            <button onClick={() => setShowForm(true)}
-              className="mt-6 w-full bg-green-700 text-white font-bold py-3.5 rounded-xl hover:bg-green-800 transition text-sm flex items-center justify-center gap-2">
-              Get Course Guidance <ArrowRight size={15} />
+            <p className="mt-3 text-[13px] text-gray-600">Estimates vary by city, lifestyle and university. We give you a personal breakdown in your consultation.</p>
+          </div>
+        </div>
+      </Section>
+
+      {/* ── REQUIREMENTS + COURSES ───────────────────────────── */}
+      <Section tone="deep">
+        <div className="grid lg:grid-cols-12 gap-x-12 gap-y-12">
+          <div className="lg:col-span-6">
+            <h2 className="font-display font-light text-[2.2rem] sm:text-[2.8rem] leading-[1] tracking-[-0.03em] text-gray-900">
+              Entry requirements <span className="text-gray-400" aria-hidden="true">/</span>
+            </h2>
+            <ul className="mt-6 border-t border-gray-900">
+              {data.requirements.map((req) => (
+                <li key={req} className="py-3 border-b border-gray-900/15 text-[15px] text-gray-800">{req}</li>
+              ))}
+            </ul>
+            <p className="mt-6 text-[15px] text-gray-800"><span className="font-semibold">Intakes:</span> {data.intakes}</p>
+          </div>
+          <div className="lg:col-span-5 lg:col-start-8">
+            <h2 className="font-display font-light text-[2.2rem] sm:text-[2.8rem] leading-[1] tracking-[-0.03em] text-gray-900">
+              Popular courses <span className="text-gray-400" aria-hidden="true">/</span>
+            </h2>
+            <p className="mt-6 font-display text-[1.35rem] leading-[1.55] text-gray-900">
+              {data.popularCourses.join(' · ')}
+            </p>
+            <button type="button" onClick={() => setShowForm(true)} className={`mt-8 ${pillOutline}`}>
+              Get course guidance <ArrowRight size={15} aria-hidden="true" />
             </button>
           </div>
         </div>
-      </section>
+      </Section>
 
       {/* ── TESTIMONIALS ─────────────────────────────────────── */}
       {data.testimonials?.length > 0 && (
-        <section className="py-16 px-4 bg-white">
-          <div className="max-w-5xl mx-auto">
-            <div className="text-center mb-10">
-              <h2 className="text-2xl font-extrabold text-gray-900 mb-3">
-                Success Stories from {data.country}
-              </h2>
-              <p className="text-gray-500 text-sm">
-                Nigerian students who made it to {data.country} with our help.
-              </p>
-            </div>
-            <div className="grid md:grid-cols-2 gap-6">
-              {data.testimonials.map(({ name, uni, course, text, init, col }) => (
-                <div key={name} className="bg-gray-50 rounded-2xl p-7 border border-gray-100">
-                  <div className="flex gap-1 mb-4">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} size={14} className="text-yellow-400 fill-yellow-400" />
-                    ))}
-                  </div>
-                  <p className="text-gray-600 text-sm leading-relaxed mb-5 italic">"{text}"</p>
-                  <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 ${col} rounded-xl flex items-center justify-center text-white text-sm font-extrabold shrink-0`}>
-                      {init}
-                    </div>
-                    <div>
-                      <p className="font-bold text-gray-900 text-sm">{name}</p>
-                      <p className="text-gray-400 text-xs">{course} — {uni}</p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+        <Section tone="paper">
+          <SectionHead title="In their words" label={`Nigerian students in ${data.country}`} />
+          <Quotes items={data.testimonials.map((t) => ({ text: t.text, name: t.name, role: `${t.course}, ${t.uni}` }))} />
+        </Section>
       )}
 
-      {/* ── CTA BANNER ───────────────────────────────────────── */}
-      <section className="bg-green-900 text-white py-10 md:py-20 px-4">
-        <div className="max-w-3xl mx-auto text-center">
-          <div className="mb-5 flex justify-center"><FlagImg code={data.code} w={80} className="h-14 rounded-md shadow-lg" /></div>
-          <h2 className="text-3xl font-extrabold mb-3">Ready to Study in {data.country}?</h2>
-          <p className="text-green-200 mb-8 max-w-xl mx-auto">
-            Book a consultation with our {data.country} admissions experts. We'll assess your profile
-            and tell you exactly which universities you can get into.
-          </p>
-          <div className="flex flex-wrap gap-4 justify-center">
-            <button onClick={() => setShowForm(true)}
-              className="bg-white text-green-900 font-bold px-8 py-4 rounded-xl hover:bg-green-50 transition">
-              Book Consultation →
+      {/* ── CTA ──────────────────────────────────────────────── */}
+      <Section tone="forest">
+        <div className="grid lg:grid-cols-12 gap-x-12 gap-y-8 items-end">
+          <div className="lg:col-span-8">
+            <h2 className="font-display font-light text-[2.4rem] sm:text-[3.3rem] leading-[1] tracking-[-0.035em] text-white max-w-[18ch]">
+              Ready to study in {data.country}?
+            </h2>
+            <p className="mt-6 text-[17px] leading-relaxed text-white/80 max-w-[54ch]">
+              Book a consultation with our {data.country} counsellors. We review your profile and tell you which universities you can realistically get into.
+            </p>
+          </div>
+          <div className="lg:col-span-4 flex flex-wrap items-center gap-x-6 gap-y-3 lg:justify-end">
+            <button type="button" onClick={() => setShowForm(true)} className={pillMarigold}>
+              Book a consultation <ArrowRight size={16} aria-hidden="true" />
             </button>
-            <Link to="/study-abroad"
-              className="border border-white/40 text-white font-bold px-8 py-4 rounded-xl hover:bg-green-800 transition flex items-center gap-2">
-              <ArrowLeft size={15} /> All Destinations
-            </Link>
+            <Link to="/study-abroad" className={`${textLink} text-white`}>All destinations</Link>
           </div>
         </div>
-      </section>
+      </Section>
 
       {/* ── CONSULTATION BOOKING MODAL ───────────────────────── */}
       {showForm && (() => {
@@ -959,108 +701,35 @@ export default function StudyAbroadCountry() {
         const totalAmount = coupon ? coupon.finalAmount : 10000;
 
         return (
-          <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-            <div className="relative bg-white rounded-3xl w-full max-w-4xl my-auto shadow-2xl overflow-hidden flex flex-col md:flex-row">
+          <div className="fixed inset-0 bg-black/70 z-[70] flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+            <div role="dialog" aria-modal="true" aria-label="Book a consultation" className="relative bg-white w-full max-w-4xl my-auto overflow-hidden flex flex-col md:flex-row">
 
               {/* ── Close button ── */}
               <button onClick={resetForm}
-                className="absolute top-4 right-4 z-20 w-9 h-9 flex items-center justify-center rounded-full bg-black/10 hover:bg-black/20 text-white transition">
+                aria-label="Close" className="absolute top-3 right-3 z-20 w-11 h-11 flex items-center justify-center rounded-full text-white md:text-gray-900 hover:bg-black/10 transition">
                 <X size={16} />
               </button>
 
               {/* ── LEFT SIDEBAR ── */}
-              <div className="hidden md:flex flex-col w-64 lg:w-72 shrink-0 bg-linear-to-b from-green-900 via-green-900 to-green-950 p-7 relative overflow-hidden">
-                <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-white/5 pointer-events-none" />
-                <div className="absolute -bottom-12 -left-12 w-44 h-44 rounded-full bg-white/5 pointer-events-none" />
-                <div className="relative z-10 flex flex-col h-full">
-                  <div className="w-12 h-12 bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl flex items-center justify-center mb-5">
-                    <GraduationCap size={22} className="text-green-300" />
-                  </div>
-                  <h3 className="text-xl font-extrabold text-white leading-snug mb-1">
-                    Study in<br /><span className="text-green-400">{data.country}</span>
-                  </h3>
-                  <p className="text-green-400 text-xs font-medium mb-6">Speak with a specialist counsellor</p>
-                  <p className="text-[10px] font-bold text-green-500 uppercase tracking-[0.15em] mb-3">What's Included</p>
-                  <div className="space-y-2.5 mb-7">
-                    {[
-                      `${data.country} university shortlist`,
-                      'Scholarship identification',
-                      'Visa requirements review',
-                      'Application strategy session',
-                      '48-hour response guarantee',
-                    ].map((item) => (
-                      <div key={item} className="flex items-start gap-2.5">
-                        <div className="w-4 h-4 rounded-full bg-green-500/20 border border-green-500/40 flex items-center justify-center shrink-0 mt-px">
-                          <CheckCircle size={10} className="text-green-400" />
-                        </div>
-                        <span className="text-white/75 text-xs leading-relaxed">{item}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="bg-white/8 border border-white/15 rounded-2xl p-4 mb-4">
-                    <p className="text-green-400 text-[10px] font-bold uppercase tracking-widest mb-1">Consultation Fee</p>
-                    <p className="text-white text-3xl font-extrabold tracking-tight">₦10,000</p>
-                    <div className="flex items-center gap-1.5 mt-2">
-                      <Shield size={11} className="text-green-400" />
-                      <p className="text-green-400/80 text-[10px]">Secured by Paystack</p>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 mt-auto">
-                    {[['100+','Students Placed'],['95%','Visa Success']].map(([n,l]) => (
-                      <div key={l} className="bg-white/8 border border-white/10 rounded-xl p-3 text-center">
-                        <div className="text-white font-extrabold text-base leading-none">{n}</div>
-                        <div className="text-green-400 text-[9px] mt-0.5 leading-tight">{l}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
+              <ConsultAside country={data.country} />
 
               {/* ── RIGHT PANEL ── */}
               <div className="flex-1 min-w-0 flex flex-col max-h-[92vh] md:max-h-none overflow-y-auto">
 
-                {/* Mobile header */}
-                <div className="md:hidden bg-green-900 px-5 py-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-white/10 rounded-xl flex items-center justify-center shrink-0">
-                      <GraduationCap size={16} className="text-green-300" />
-                    </div>
-                    <div>
-                      <p className="text-white font-extrabold text-sm leading-tight">Study in {data.country}</p>
-                      <p className="text-green-400 text-[10px]">Senior admissions counsellor · ₦10,000</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Step indicator */}
-                {!submitted && (
-                  <div className="flex items-center gap-2 px-6 pt-5 pb-4 border-b border-gray-100">
-                    {[['1','Your Details'],['2','Review & Pay']].map(([num, label], i) => (
-                      <div key={num} className="flex items-center gap-2">
-                        <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-all
-                          ${step > i+1 ? 'bg-green-600 text-white' :
-                            step === i+1 ? 'bg-green-600 text-white ring-4 ring-green-100' :
-                            'bg-gray-100 text-gray-400'}`}>
-                          {step > i+1 ? <CheckCircle size={13} /> : num}
-                        </div>
-                        <span className={`text-xs font-semibold hidden sm:block ${step === i+1 ? 'text-gray-900' : 'text-gray-400'}`}>{label}</span>
-                        {i < 1 && <div className={`mx-2 h-px w-8 sm:w-16 ${step > 1 ? 'bg-green-500' : 'bg-gray-200'}`} />}
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <ConsultMobileHeader country={data.country} />
+                {!submitted && <ConsultSteps step={step} />}
 
                 {/* ── SUCCESS ── */}
                 {submitted && (
                   <div className="flex flex-col items-center justify-center p-8 text-center flex-1">
-                    <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-5 ring-8 ring-green-50">
-                      <CheckCircle size={38} className="text-green-600" />
+                    <div className="w-16 h-16 bg-green-700 text-white rounded-full flex items-center justify-center mx-auto mb-5">
+                      <CheckCircle size={30} className="text-white" />
                     </div>
-                    <h3 className="text-2xl font-extrabold text-gray-900 mb-1">Booking Confirmed!</h3>
+                    <h3 className="font-display font-light text-[2.2rem] leading-none tracking-[-0.02em] text-gray-900 mb-3">Booking confirmed</h3>
                     <p className="text-gray-500 text-sm mb-5">Thank you, <strong className="text-gray-800">{form.fullName}</strong>. Your slot has been reserved.</p>
                     <div className="w-full max-w-sm bg-gray-50 border border-gray-100 rounded-2xl overflow-hidden mb-5 text-left">
-                      <div className="bg-green-700 px-5 py-3">
-                        <p className="text-green-200 text-[10px] font-bold uppercase tracking-widest">Booking Details</p>
+                      <div className="border-b border-gray-900 px-5 py-3">
+                        <p className="text-gray-600 text-[12px] font-semibold uppercase tracking-[0.16em]">Booking details</p>
                       </div>
                       <div className="divide-y divide-gray-100">
                         {[
@@ -1070,7 +739,7 @@ export default function StudyAbroadCountry() {
                           [Mail, form.email],
                         ].map(([Icon, val], i) => (
                           <div key={i} className="flex items-center gap-3 px-5 py-3">
-                            <div className="w-7 h-7 bg-green-100 rounded-lg flex items-center justify-center shrink-0">
+                            <div className="w-7 h-7 border border-gray-900/15 rounded-lg flex items-center justify-center shrink-0">
                               <Icon size={13} className="text-green-700" />
                             </div>
                             <span className="text-sm text-gray-700 font-medium">{val}</span>
@@ -1082,7 +751,7 @@ export default function StudyAbroadCountry() {
                       A confirmation has been sent to <strong className="text-gray-600">{form.email}</strong> and via WhatsApp to <strong className="text-gray-600">{form.phone}</strong>.
                     </p>
                     <button onClick={resetForm}
-                      className="bg-green-700 text-white px-10 py-3.5 rounded-xl font-bold hover:bg-green-800 transition text-sm">
+                      className="bg-gray-900 text-white px-10 h-12 rounded-full font-semibold hover:bg-green-700 transition text-[15px]">
                       Done
                     </button>
                   </div>
@@ -1189,9 +858,9 @@ export default function StudyAbroadCountry() {
                                   onClick={() => handleDateSelect(dateStr)}
                                   title={isUnavail ? 'Not available' : undefined}
                                   className={`aspect-square rounded-full text-[11px] font-semibold transition-all flex items-center justify-center
-                                    ${isPast ? 'text-gray-300 cursor-not-allowed' :
+ ${isPast ? 'text-gray-300 cursor-not-allowed' :
                                       isUnavail ? 'text-gray-300 cursor-not-allowed' :
-                                      isSelected ? 'bg-green-600 text-white shadow-md shadow-green-200 scale-110' :
+                                      isSelected ? 'bg-green-600 text-white shadow-md scale-110' :
                                       isToday ? 'ring-2 ring-green-500 text-green-700 font-bold' :
                                       'hover:bg-green-100 text-gray-700 hover:text-green-700'}`}>
                                   {day}
@@ -1224,10 +893,10 @@ export default function StudyAbroadCountry() {
                                   <button key={time} type="button" disabled={booked}
                                     onClick={() => !booked && setForm({ ...form, consultTime: time })}
                                     className={`py-2 px-1 rounded-xl text-[11px] font-bold border transition-all flex flex-col items-center gap-0.5
-                                      ${booked
+ ${booked
                                         ? 'bg-gray-50 text-gray-300 border-gray-100 cursor-not-allowed'
                                         : form.consultTime === time
-                                          ? 'bg-green-600 text-white border-green-600 shadow-md shadow-green-100 scale-105'
+                                          ? 'bg-green-600 text-white border-green-600 shadow-md scale-105'
                                           : 'bg-white border-gray-200 text-gray-600 hover:border-green-400 hover:text-green-700 hover:bg-green-50'}`}>
                                     <Clock size={10} className={booked ? 'text-gray-300' : form.consultTime === time ? 'text-green-200' : 'text-gray-400'} />
                                     {booked ? <span className="text-[9px]">Booked</span> : time}
@@ -1246,7 +915,7 @@ export default function StudyAbroadCountry() {
                         Cancel
                       </button>
                       <button type="submit" disabled={loading}
-                        className="flex-1 bg-green-700 text-white rounded-xl py-3 text-sm font-bold hover:bg-green-800 disabled:opacity-60 transition-all flex items-center justify-center gap-2 shadow-lg shadow-green-900/20">
+                        className="flex-1 bg-gray-900 text-white rounded-full min-h-12 py-3 text-[15px] font-semibold hover:bg-green-700 disabled:opacity-60 transition-all flex items-center justify-center gap-2 shadow-lg ">
                         {loading
                           ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Checking…</>
                           : <>Continue to Review <ArrowRight size={15} /></>}
@@ -1259,7 +928,7 @@ export default function StudyAbroadCountry() {
                 {!submitted && step === 2 && (
                   <div className="p-5 sm:p-6">
                     <div className="border border-gray-100 rounded-2xl overflow-hidden mb-4 shadow-sm">
-                      <div className="bg-linear-to-r from-green-800 to-green-700 px-5 py-3 flex items-center justify-between">
+                      <div className="bg-green-800 px-5 py-3 flex items-center justify-between">
                         <p className="text-green-200 text-[10px] font-bold uppercase tracking-widest">Booking Summary</p>
                         <button type="button" onClick={() => setStep(1)}
                           className="text-green-300 text-[10px] font-semibold hover:text-white transition">
@@ -1277,7 +946,7 @@ export default function StudyAbroadCountry() {
                           [Phone, 'WhatsApp', form.phone],
                         ].map(([Icon, label, value]) => (
                           <div key={label} className="flex items-start gap-3 px-5 py-2.5">
-                            <div className="w-6 h-6 rounded-lg bg-green-50 flex items-center justify-center shrink-0 mt-0.5">
+                            <div className="w-6 h-6 rounded-lg border border-gray-900/15 flex items-center justify-center shrink-0 mt-0.5">
                               <Icon size={11} className="text-green-700" />
                             </div>
                             <div className="flex-1 min-w-0">
@@ -1297,7 +966,7 @@ export default function StudyAbroadCountry() {
                           onChange={(e) => { setCouponInput(e.target.value.toUpperCase()); setCoupon(null); setCouponError(''); }}
                           onKeyDown={(e) => e.key === 'Enter' && applyCoupon()}
                           className={`flex-1 border rounded-xl px-4 py-2.5 text-sm font-mono tracking-[0.2em] focus:outline-none focus:ring-2 transition
-                            ${coupon ? 'border-green-400 bg-green-50 text-green-800 focus:ring-green-400'
+ ${coupon ? 'border-green-400 bg-green-50 text-green-800 focus:ring-green-400'
                               : couponError ? 'border-red-300 bg-red-50 focus:ring-red-400'
                               : 'border-gray-200 bg-gray-50 focus:ring-green-500'}`}
                           placeholder="ENTER CODE"
@@ -1310,7 +979,7 @@ export default function StudyAbroadCountry() {
                           </button>
                         ) : (
                           <button type="button" onClick={applyCoupon} disabled={couponLoading || !couponInput.trim()}
-                            className="px-5 py-2.5 text-xs font-bold bg-gray-900 text-white rounded-xl hover:bg-gray-700 disabled:opacity-40 transition whitespace-nowrap">
+                            className="px-5 py-2.5 text-xs font-bold bg-gray-900 text-white rounded-full hover:bg-gray-700 disabled:opacity-40 transition whitespace-nowrap">
                             {couponLoading ? '…' : 'Apply'}
                           </button>
                         )}
@@ -1350,7 +1019,7 @@ export default function StudyAbroadCountry() {
                         <ChevronLeft size={14} /> Back
                       </button>
                       <button type="button" onClick={handlePayment} disabled={loading}
-                        className="flex-1 bg-green-700 text-white rounded-xl py-3.5 text-sm font-bold hover:bg-green-800 disabled:opacity-60 transition-all flex items-center justify-center gap-2 shadow-lg shadow-green-900/25">
+                        className="flex-1 bg-gray-900 text-white rounded-full min-h-12 py-3 text-[15px] font-semibold hover:bg-green-700 disabled:opacity-60 transition-all flex items-center justify-center gap-2 shadow-lg ">
                         {loading
                           ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Processing…</>
                           : totalAmount === 0
@@ -1359,7 +1028,7 @@ export default function StudyAbroadCountry() {
                       </button>
                     </div>
                     <p className="text-center text-[10px] text-gray-400 mt-3">
-                      {totalAmount === 0 ? 'No payment required — coupon covers the full fee' : '🔒 Payments are secured and encrypted by Paystack'}
+                      {totalAmount === 0 ? 'No payment required — coupon covers the full fee' : 'Payments are secured and encrypted by Paystack'}
                     </p>
                   </div>
                 )}

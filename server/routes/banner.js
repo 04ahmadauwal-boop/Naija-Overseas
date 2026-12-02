@@ -8,6 +8,13 @@ const isAdmin = require('../middleware/isAdmin');
 router.get('/', async (req, res) => {
   try {
     const banner = await HomeBanner.findOne().sort({ updatedAt: -1 }).lean();
+    // Listing a school is free. Banners saved before that change may still
+    // carry the old "₦15k one-time listing fee" stat — serve the corrected one.
+    if (banner?.stats) {
+      banner.stats = banner.stats.map((s) =>
+        /listing fee/i.test(s.label || '') ? { ...s, value: 'Free', label: 'To list your school' } : s
+      );
+    }
     res.json({ banner: banner || {} });
   } catch (err) {
     res.status(500).json({ message: err.message });

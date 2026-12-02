@@ -16,7 +16,7 @@ const HomeBannerSchema = new mongoose.Schema({
     default: [
       { value: '3x',   label: 'More enquiries on average' },
       { value: '24h',  label: 'Approval turnaround'       },
-      { value: '₦15k', label: 'One-time listing fee'      },
+      { value: 'Free', label: 'To list your school'        },
       { value: '10k+', label: 'Monthly active parents'    },
     ],
   },

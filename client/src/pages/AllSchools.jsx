@@ -131,7 +131,7 @@ export default function AllSchools() {
       <section className="bg-white border-b border-gray-100 px-4 py-8 sm:py-12">
         <div className="max-w-7xl mx-auto">
           <p className="text-green-600 font-semibold text-[11px] sm:text-xs uppercase tracking-widest mb-2">Full Directory</p>
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight mb-2">All Schools</h1>
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-medium text-gray-900 tracking-tight mb-2">All Schools</h1>
           <p className="text-gray-500 text-sm sm:text-base">
             {loading ? 'Loading schools…' : `${total.toLocaleString()} verified school${total !== 1 ? 's' : ''} across Nigeria`}
           </p>
@@ -199,37 +199,37 @@ export default function AllSchools() {
                 <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider shrink-0">Active:</span>
                 {filters.state && (
                   <button onClick={() => updateFilter('state', '')}
-                    className="inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-3 py-1 rounded-full hover:bg-red-50 hover:border-red-200 hover:text-red-700 transition">
+                    className="inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-3 py-1 rounded-sm hover:bg-red-50 hover:border-red-200 hover:text-red-700 transition">
                     <MapPin size={10} /> {filters.state} <X size={9} />
                   </button>
                 )}
                 {filters.lga && (
                   <button onClick={() => updateFilter('lga', '')}
-                    className="inline-flex items-center gap-1.5 bg-teal-50 border border-teal-200 text-teal-800 text-xs font-semibold px-3 py-1 rounded-full hover:bg-red-50 hover:border-red-200 hover:text-red-700 transition">
+                    className="inline-flex items-center gap-1.5 bg-teal-50 border border-teal-200 text-teal-800 text-xs font-semibold px-3 py-1 rounded-sm hover:bg-red-50 hover:border-red-200 hover:text-red-700 transition">
                     <Building2 size={10} /> {filters.lga} <X size={9} />
                   </button>
                 )}
                 {filters.type && (
                   <button onClick={() => updateFilter('type', '')}
-                    className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 text-blue-800 text-xs font-semibold px-3 py-1 rounded-full hover:bg-red-50 hover:border-red-200 hover:text-red-700 transition capitalize">
+                    className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 text-blue-800 text-xs font-semibold px-3 py-1 rounded-sm hover:bg-red-50 hover:border-red-200 hover:text-red-700 transition capitalize">
                     <LayoutDashboard size={10} /> {filters.type} <X size={9} />
                   </button>
                 )}
                 {filters.level && (
                   <button onClick={() => updateFilter('level', '')}
-                    className="inline-flex items-center gap-1.5 bg-violet-50 border border-violet-200 text-violet-800 text-xs font-semibold px-3 py-1 rounded-full hover:bg-red-50 hover:border-red-200 hover:text-red-700 transition capitalize">
+                    className="inline-flex items-center gap-1.5 bg-violet-50 border border-violet-200 text-violet-800 text-xs font-semibold px-3 py-1 rounded-sm hover:bg-red-50 hover:border-red-200 hover:text-red-700 transition capitalize">
                     <GraduationCap size={10} /> {filters.level} <X size={9} />
                   </button>
                 )}
                 {filters.curriculum && (
                   <button onClick={() => updateFilter('curriculum', '')}
-                    className="inline-flex items-center gap-1.5 bg-orange-50 border border-orange-200 text-orange-800 text-xs font-semibold px-3 py-1 rounded-full hover:bg-red-50 hover:border-red-200 hover:text-red-700 transition">
+                    className="inline-flex items-center gap-1.5 bg-orange-50 border border-orange-200 text-orange-800 text-xs font-semibold px-3 py-1 rounded-sm hover:bg-red-50 hover:border-red-200 hover:text-red-700 transition">
                     <BookOpen size={10} /> {filters.curriculum} <X size={9} />
                   </button>
                 )}
                 {(filters.minFee || filters.maxFee) && (
                   <button onClick={() => setBudget('', '')}
-                    className="inline-flex items-center gap-1.5 bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold px-3 py-1 rounded-full hover:bg-red-50 hover:border-red-200 hover:text-red-700 transition">
+                    className="inline-flex items-center gap-1.5 bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold px-3 py-1 rounded-sm hover:bg-red-50 hover:border-red-200 hover:text-red-700 transition">
                     <Wallet size={10} />
                     {filters.minFee ? `₦${Number(filters.minFee).toLocaleString()}` : '₦0'}
                     {' – '}
@@ -239,7 +239,7 @@ export default function AllSchools() {
                 )}
                 {sort && (
                   <button onClick={() => updateSort('')}
-                    className="inline-flex items-center gap-1.5 bg-gray-100 border border-gray-200 text-gray-700 text-xs font-semibold px-3 py-1 rounded-full hover:bg-red-50 hover:border-red-200 hover:text-red-700 transition">
+                    className="inline-flex items-center gap-1.5 bg-gray-100 border border-gray-200 text-gray-700 text-xs font-semibold px-3 py-1 rounded-sm hover:bg-red-50 hover:border-red-200 hover:text-red-700 transition">
                     {SORT_OPTIONS.find(o => o.value === sort)?.label} <X size={9} />
                   </button>
                 )}
@@ -256,7 +256,7 @@ export default function AllSchools() {
               {/* ── Card 1: State ── */}
               <div className={`bg-white rounded-2xl border-2 shadow-sm overflow-hidden transition-all duration-200 ${filters.state ? 'border-emerald-300 shadow-emerald-50' : 'border-gray-100'}`}>
                 <div className="flex items-center gap-3 px-5 py-3.5 border-b border-gray-50">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl border border-gray-900/15 flex items-center justify-center shrink-0">
                     <MapPin size={15} className="text-emerald-600" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -283,9 +283,9 @@ export default function AllSchools() {
                   <div className="flex flex-wrap gap-1.5">
                     {['Lagos', 'FCT', 'Kano', 'Rivers', 'Ogun', 'Oyo'].map((s) => (
                       <button key={s} onClick={() => updateFilter('state', filters.state === s ? '' : s)}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition ${
+                        className={`px-2.5 py-1 rounded-sm text-[11px] font-bold transition ${
                           filters.state === s
-                            ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-200'
+                            ? 'bg-emerald-600 text-white shadow-sm '
                             : 'bg-gray-100 text-gray-500 hover:bg-emerald-50 hover:text-emerald-700'
                         }`}>
                         {s}
@@ -298,7 +298,7 @@ export default function AllSchools() {
               {/* ── Card 2: LGA ── */}
               <div className={`bg-white rounded-2xl border-2 shadow-sm overflow-hidden transition-all duration-200 ${filters.lga ? 'border-teal-300 shadow-teal-50' : 'border-gray-100'}`}>
                 <div className="flex items-center gap-3 px-5 py-3.5 border-b border-gray-50">
-                  <div className="w-8 h-8 rounded-xl bg-teal-100 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl border border-gray-900/15 flex items-center justify-center shrink-0">
                     <Building2 size={15} className="text-teal-600" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -339,7 +339,7 @@ export default function AllSchools() {
               {/* ── Card 3: School Type ── */}
               <div className={`bg-white rounded-2xl border-2 shadow-sm overflow-hidden transition-all duration-200 ${filters.type ? 'border-blue-300 shadow-blue-50' : 'border-gray-100'}`}>
                 <div className="flex items-center gap-3 px-5 py-3.5 border-b border-gray-50">
-                  <div className="w-8 h-8 rounded-xl bg-blue-100 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl border border-gray-900/15 flex items-center justify-center shrink-0">
                     <LayoutDashboard size={15} className="text-blue-600" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -381,7 +381,7 @@ export default function AllSchools() {
               {/* ── Card 4: School Level ── */}
               <div className={`bg-white rounded-2xl border-2 shadow-sm overflow-hidden transition-all duration-200 ${filters.level ? 'border-violet-300 shadow-violet-50' : 'border-gray-100'}`}>
                 <div className="flex items-center gap-3 px-5 py-3.5 border-b border-gray-50">
-                  <div className="w-8 h-8 rounded-xl bg-violet-100 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl border border-gray-900/15 flex items-center justify-center shrink-0">
                     <GraduationCap size={15} className="text-violet-600" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -422,7 +422,7 @@ export default function AllSchools() {
               {/* ── Card 5: Curriculum ── */}
               <div className={`bg-white rounded-2xl border-2 shadow-sm overflow-hidden transition-all duration-200 ${filters.curriculum ? 'border-orange-300 shadow-orange-50' : 'border-gray-100'}`}>
                 <div className="flex items-center gap-3 px-5 py-3.5 border-b border-gray-50">
-                  <div className="w-8 h-8 rounded-xl bg-orange-100 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl border border-gray-900/15 flex items-center justify-center shrink-0">
                     <BookOpen size={15} className="text-orange-600" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -466,7 +466,7 @@ export default function AllSchools() {
               {/* ── Card 6: Budget ── */}
               <div className={`bg-white rounded-2xl border-2 shadow-sm overflow-hidden transition-all duration-200 ${(filters.minFee || filters.maxFee) ? 'border-rose-300 shadow-rose-50' : 'border-gray-100'}`}>
                 <div className="flex items-center gap-3 px-5 py-3.5 border-b border-gray-50">
-                  <div className="w-8 h-8 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl border border-gray-900/15 flex items-center justify-center shrink-0">
                     <Wallet size={15} className="text-rose-600" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -553,12 +553,12 @@ export default function AllSchools() {
           <div className="flex items-center gap-3 flex-wrap">
             <span className="text-sm font-semibold">{selected.length} selected</span>
             {selected.map((s) => (
-              <span key={s._id} className="text-xs bg-gray-700 px-2.5 py-1 rounded-full">{s.name}</span>
+              <span key={s._id} className="text-xs bg-gray-700 px-2.5 py-1 rounded-sm">{s.name}</span>
             ))}
           </div>
           <div className="flex gap-2 shrink-0">
-            <button onClick={() => setSelected([])} className="text-xs border border-gray-600 px-3.5 py-1.5 rounded-lg hover:bg-gray-700 transition">Clear</button>
-            <button onClick={goCompare} className="text-xs bg-green-600 font-semibold px-5 py-1.5 rounded-lg hover:bg-green-500 transition flex items-center gap-1">
+            <button onClick={() => setSelected([])} className="text-xs border border-gray-600 px-3.5 py-1.5 rounded-full hover:bg-gray-700 transition">Clear</button>
+            <button onClick={goCompare} className="text-xs bg-green-600 font-semibold px-5 py-1.5 rounded-full hover:bg-green-500 transition flex items-center gap-1">
               Compare Now <ArrowRight size={12} />
             </button>
           </div>
