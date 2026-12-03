@@ -16,7 +16,11 @@ const allowedOrigins = [
   'http://localhost:3000',
   'https://www.visiteno.com',
   'https://visiteno.com',
-  process.env.CLIENT_URL
+  'https://naija-3i0z.onrender.com',      // Render static site (frontend)
+  'https://naijaandoverseas.com',
+  'https://www.naijaandoverseas.com',
+  // CLIENT_URL may hold one origin or several, comma-separated (no trailing slash)
+  ...(process.env.CLIENT_URL || '').split(',').map((o) => o.trim().replace(/\/+$/, '')),
 ].filter(Boolean);
 
 app.use(cors({ origin: allowedOrigins, credentials: true }));
