@@ -79,7 +79,7 @@ export default function Footer() {
 
           <div className="lg:col-span-4 lg:col-start-9">
             <h2 className="font-sans text-[12px] font-semibold uppercase tracking-[0.16em] mb-3">The monthly letter</h2>
-            <p className="text-[15px] text-gray-900/80 mb-5 max-w-sm max-md:mb-2">
+            <p className="ph-hide text-[15px] text-gray-900/80 mb-5 max-w-sm max-md:mb-2">
               Admission windows, fee changes and scholarship deadlines for Nigerian and overseas schools. Once a month.
             </p>
             <form onSubmit={handleNewsletter} className="flex items-end gap-3 max-w-sm">
@@ -106,7 +106,7 @@ export default function Footer() {
             <p className="font-display text-[1.375rem] leading-tight font-semibold">
               Naija <span className="italic font-normal">&amp;</span> Overseas
             </p>
-            <p className="mt-2 text-[14px] text-gray-900/75 max-w-[30ch]">
+            <p className="ph-hide mt-2 text-[14px] text-gray-900/75 max-w-[30ch]">
               School discovery and international admissions for families in Nigeria, Ghana, The Gambia and Cameroon.
             </p>
           </div>

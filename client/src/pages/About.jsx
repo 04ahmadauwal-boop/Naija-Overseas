@@ -115,7 +115,7 @@ export default function About() {
             <h2 className="font-display font-light text-[2.4rem] sm:text-[3.1rem] leading-[0.98] tracking-[-0.035em] text-gray-900">
               Our story <span className="text-gray-400" aria-hidden="true">/</span>
             </h2>
-            <div className="mt-6 space-y-4 text-[17px] leading-relaxed text-gray-700 max-w-[60ch]">
+            <div className="ph-first mt-6 space-y-4 text-[17px] leading-relaxed text-gray-700 max-w-[60ch]">
               <p>
                 Education Naija &amp; Overseas was born from a frustration every Nigerian parent knows: finding the right school took weeks of research, phone calls and visits — with no guarantee the information was accurate.
               </p>

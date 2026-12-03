@@ -550,7 +550,7 @@ export default function StudyAbroadCountry() {
               Why {data.country} <span className="text-gray-400" aria-hidden="true">/</span>
             </h2>
           </div>
-          <p className="ph-clamp3 lg:col-span-7 text-[17px] sm:text-[18px] leading-relaxed text-gray-700 max-w-[64ch]">{data.intro}</p>
+          <p className="ph-clamp2 lg:col-span-7 text-[17px] sm:text-[18px] leading-relaxed text-gray-700 max-w-[64ch]">{data.intro}</p>
         </div>
         <RuledList items={data.whyStudyHere} />
       </Section>

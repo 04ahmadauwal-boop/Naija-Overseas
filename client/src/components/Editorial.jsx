@@ -47,7 +47,7 @@ export function SectionHead({ title, label, intro, dark = false, children }) {
 export function RuledList({ items, cols = 3, dark = false }) {
   const grid = { 1: '', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-2 lg:grid-cols-3' }[cols];
   return (
-    <div className={`grid ${grid} gap-x-10 gap-y-10`}>
+    <div className={`ph-rl grid ${grid} gap-x-10 gap-y-10`}>
       {items.map(({ title, desc, meta }) => (
         <div key={title} className={`pt-4 max-md:pt-2.5 border-t ${dark ? 'border-white/25' : 'border-gray-900/25'}`}>
           {meta && <p className={`text-[12px] font-semibold uppercase tracking-[0.14em] mb-2 ${dark ? 'text-white/60' : 'text-gray-600'}`}>{meta}</p>}
@@ -89,7 +89,7 @@ export function Steps({ items }) {
             {time && <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-gray-600">{time}</span>}
           </div>
           <h3 className="mt-4 max-md:mt-1 text-[17px] font-semibold text-gray-900">{title}</h3>
-          <p className="mt-2 max-md:mt-1 text-[15px] leading-relaxed text-gray-700">{desc}</p>
+          <p className="ph-clamp2 mt-2 max-md:mt-1 text-[15px] leading-relaxed text-gray-700">{desc}</p>
         </li>
       ))}
     </ol>
@@ -152,7 +152,7 @@ export function FAQBlock({ items, intro, action, idPrefix = 'faq' }) {
         <h2 className="font-display font-light text-[2.4rem] sm:text-[3.1rem] leading-[0.98] tracking-[-0.035em] text-gray-900">
           Questions <span className="text-gray-400" aria-hidden="true">/</span>
         </h2>
-        {intro && <p className="mt-5 text-[17px] text-gray-700 max-w-[34ch]">{intro}</p>}
+        {intro && <p className="ph-hide mt-5 text-[17px] text-gray-700 max-w-[34ch]">{intro}</p>}
         {action && <div className="mt-6">{action}</div>}
       </div>
       <div className="lg:col-span-8 border-t border-gray-900/20">

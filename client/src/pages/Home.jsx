@@ -966,7 +966,7 @@ export default function Home() {
               <h2 className="font-display font-light text-[2.5rem] sm:text-[3.25rem] lg:text-[4.25rem] leading-[0.95] tracking-[-0.035em] text-white">
                 Why families use us <span className="text-white/35" aria-hidden="true">/</span>
               </h2>
-              <p className="ph-clamp3 mt-6 text-[17px] leading-relaxed text-white/80 max-w-[44ch]">
+              <p className="ph-clamp2 mt-6 text-[17px] leading-relaxed text-white/80 max-w-[44ch]">
                 We started because choosing a school in Nigeria meant asking around and hoping for the best. Now parents
                 in four countries use the same verified data to decide — and the same team to apply abroad.
               </p>
@@ -984,7 +984,7 @@ export default function Home() {
             </dl>
           </div>
 
-          <div className="mt-20 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-10">
+          <div className="ph-rl mt-20 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-10">
             {SERVICES.map(({ title, desc }) => (
               <div key={title} className="pt-4 border-t border-white/25">
                 <h3 className="text-[17px] font-semibold text-white">{title}</h3>
@@ -1038,7 +1038,7 @@ export default function Home() {
             <h2 className="mt-5 font-display font-light text-[2.4rem] sm:text-[3.25rem] lg:text-[3.75rem] leading-[0.98] tracking-[-0.035em] text-gray-900 max-w-[16ch]">
               {b.headline}
             </h2>
-            <p className="ph-clamp3 mt-6 text-[17px] sm:text-[19px] leading-relaxed text-gray-700 max-w-[52ch]">{b.body}</p>
+            <p className="ph-clamp2 mt-6 text-[17px] sm:text-[19px] leading-relaxed text-gray-700 max-w-[52ch]">{b.body}</p>
 
             {b.bullets?.filter(Boolean).length > 0 && (
               <ul className="ph-grid2 mt-8 grid sm:grid-cols-2 gap-x-8 max-w-xl">
@@ -1094,7 +1094,7 @@ export default function Home() {
             <h2 className="font-display font-light text-[2.5rem] sm:text-[3.25rem] leading-[0.95] tracking-[-0.035em] text-gray-900">
               Questions <span className="text-gray-400" aria-hidden="true">/</span>
             </h2>
-            <p className="mt-5 text-[17px] text-gray-700 max-w-[34ch]">
+            <p className="ph-hide mt-5 text-[17px] text-gray-700 max-w-[34ch]">
               Something we haven’t covered? Our team answers every message within one working day.
             </p>
             <Link to="/contact" className="mt-6 min-h-11 inline-flex items-center text-[15px] font-semibold text-gray-900 underline underline-offset-4">
