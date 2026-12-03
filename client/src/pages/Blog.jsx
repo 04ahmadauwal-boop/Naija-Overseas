@@ -88,8 +88,8 @@ function TrendingBar({ posts }) {
 function FeaturedCard({ post }) {
   return (
     <Link to={`/blog/${post.slug}`}
-      className="group relative block rounded-3xl overflow-hidden shadow-xl hover:shadow-2xl transition-all duration-500 md:col-span-2">
-      <div className="relative h-72 md:h-96">
+      className="group relative block rounded-3xl overflow-hidden shadow-xl hover:shadow-2xl transition-all duration-500 md:col-span-2 max-md:mb-1">
+      <div className="relative h-72 md:h-96 max-md:h-[220px]">
         {post.coverImage ? (
           <img src={post.coverImage} alt={post.title}
             className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700" />
@@ -104,9 +104,9 @@ function FeaturedCard({ post }) {
             <TrendingUp size={10} /> Featured
           </span>
         </div>
-        <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8">
+        <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8 max-md:p-3">
           <CategoryBadge category={post.category} />
-          <h2 className="text-xl md:text-2xl lg:text-3xl font-medium text-white leading-tight mt-3 mb-3 group-hover:text-green-300 transition line-clamp-2">
+          <h2 className="ph-lead-title text-xl md:text-2xl lg:text-3xl font-medium text-white leading-tight mt-3 mb-3 max-md:mb-1.5 group-hover:text-green-300 transition line-clamp-2">
             {post.title}
           </h2>
           {post.excerpt && (
@@ -133,8 +133,8 @@ function FeaturedCard({ post }) {
 function PostCard({ post }) {
   return (
     <Link to={`/blog/${post.slug}`}
-      className="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden flex flex-col">
-      <div className="relative h-44 bg-gray-100 overflow-hidden shrink-0">
+      className="pr-row group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden flex flex-col">
+      <div className="pr-thumb relative h-44 bg-gray-100 overflow-hidden shrink-0">
         {post.coverImage ? (
           <img src={post.coverImage} alt={post.title}
             className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500" />
@@ -144,19 +144,19 @@ function PostCard({ post }) {
           </div>
         )}
         <div className="absolute inset-0 bg-linear-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition" />
-        <div className="absolute top-3 left-3">
+        <div className="ph-hide absolute top-3 left-3">
           <CategoryBadge category={post.category} />
         </div>
       </div>
-      <div className="p-4 flex flex-col flex-1">
-        <h3 className="font-bold text-gray-900 leading-snug mb-1.5 group-hover:text-green-700 transition line-clamp-2 text-[14.5px]">
+      <div className="pr-text p-4 flex flex-col flex-1">
+        <h3 className="pr-title font-bold text-gray-900 leading-snug mb-1.5 group-hover:text-green-700 transition line-clamp-2 text-[14.5px]">
           {post.title}
         </h3>
         {post.excerpt && (
-          <p className="text-gray-500 text-xs line-clamp-2 flex-1 leading-relaxed">{post.excerpt}</p>
+          <p className="pr-excerpt text-gray-500 text-xs line-clamp-2 flex-1 leading-relaxed">{post.excerpt}</p>
         )}
         {post.tags?.length > 0 && (
-          <div className="flex flex-wrap gap-1 mt-2.5">
+          <div className="ph-hide flex flex-wrap gap-1 mt-2.5">
             {post.tags.slice(0, 2).map((t) => (
               <span key={t} className="inline-flex items-center gap-0.5 text-[10px] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-sm">
                 <Tag size={8} />{t}
@@ -164,9 +164,10 @@ function PostCard({ post }) {
             ))}
           </div>
         )}
-        <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-gray-50">
+        <div className="pr-meta flex items-center justify-between mt-3 pt-2.5 border-t border-gray-50 max-md:mt-1 max-md:pt-0 max-md:border-0 max-md:justify-start max-md:gap-3">
+          {post.category && <span className="md:hidden text-[11px] font-semibold uppercase tracking-[0.08em] text-gray-600">{post.category}</span>}
           <ReadMeta readTime={post.readTime} views={post.views} />
-          <span className="flex items-center gap-0.5 text-[11px] font-bold text-green-700 group-hover:gap-1.5 transition-all">
+          <span className="ph-hide flex items-center gap-0.5 text-[11px] font-bold text-green-700 group-hover:gap-1.5 transition-all">
             Read <ArrowRight size={11} />
           </span>
         </div>
@@ -264,9 +265,9 @@ export default function Blog() {
             <p className="text-gray-500 text-sm">Try a different category or search term.</p>
           </div>
         ) : (
-          <div className="space-y-8">
+          <div className="space-y-8 max-md:space-y-5">
             {/* Main grid */}
-            <div className="grid md:grid-cols-3 gap-5">
+            <div className="ph-list grid md:grid-cols-3 gap-5">
               {featured && <FeaturedCard post={featured} />}
               {rest.slice(0, 4).map((post) => (
                 <PostCard key={post._id} post={post} />
@@ -283,7 +284,7 @@ export default function Blog() {
                   </h2>
                   <div className="flex-1 h-px bg-gray-100" />
                 </div>
-                <div className="grid md:grid-cols-3 lg:grid-cols-4 gap-4">
+                <div className="ph-list grid md:grid-cols-3 lg:grid-cols-4 gap-4">
                   {rest.slice(4).map((post) => (
                     <PostCard key={post._id} post={post} />
                   ))}
@@ -298,13 +299,13 @@ export default function Blog() {
       </section>
 
       {/* ── TOP TOPICS ───────────────────────────────────────────────── */}
-      <section className="bg-white border-t border-gray-100 py-10 px-4">
+      <section className="bg-white border-t border-gray-100 py-10 px-4 max-md:py-6">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center gap-3 mb-5">
             <Flame className="text-orange-500" size={18} />
             <h2 className="text-base font-medium text-gray-900">Explore by Topic</h2>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="ph-scroll ph-scroll-auto flex flex-wrap gap-3">
             {[
               'Top Schools in Lagos', 'JAMB 2024', 'UK Student Visa', 'WAEC Tips',
               'Study in Canada', 'Federal Government Colleges', 'IELTS Guide',
@@ -313,7 +314,7 @@ export default function Blog() {
             ].map((tag) => (
               <button key={tag}
                 onClick={() => { setSearch(tag); fetchPosts(1); }}
-                className="inline-flex items-center gap-1.5 bg-gray-100 hover:bg-green-100 hover:text-green-800 text-gray-700 text-sm font-medium px-4 py-2 rounded-full transition">
+                className="inline-flex items-center gap-1.5 bg-gray-100 hover:bg-green-100 hover:text-green-800 text-gray-700 text-sm font-medium px-4 py-2 rounded-full transition max-md:whitespace-nowrap max-md:min-h-11">
                 <Tag size={12} /> {tag}
               </button>
             ))}

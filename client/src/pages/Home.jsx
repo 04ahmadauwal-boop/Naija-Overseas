@@ -142,7 +142,7 @@ const CURRICULUM_OPTIONS = ['WAEC', 'NECO', 'IGCSE', 'IB', 'Cambridge', 'BECE'];
 // MICA-style section heading: big serif title, slash, tracked label.
 function SectionHead({ title, label, intro, dark = false, children }) {
   return (
-    <header className="grid lg:grid-cols-12 gap-x-10 gap-y-5 mb-10 lg:mb-14">
+    <header className="ph-head grid lg:grid-cols-12 gap-x-10 gap-y-5 mb-10 lg:mb-14">
       <div className="lg:col-span-7 flex flex-wrap items-baseline gap-x-5 gap-y-2">
         <h2 className={`font-display font-light text-[2.5rem] sm:text-[3.25rem] lg:text-[4.25rem] leading-[0.95] tracking-[-0.035em] ${dark ? 'text-white' : 'text-gray-900'}`}>
           {title} <span className={dark ? 'text-white/35' : 'text-gray-400'} aria-hidden="true">/</span>
@@ -196,7 +196,7 @@ function FAQItem({ q, a, id }) {
           onClick={() => setOpen(!open)}
           aria-expanded={open}
           aria-controls={`faq-${id}`}
-          className="w-full flex items-start justify-between gap-6 py-5 text-left"
+          className="w-full flex items-start justify-between gap-6 py-5 text-left max-md:gap-3 max-md:py-3"
         >
           <span className="font-display text-[1.25rem] sm:text-[1.4rem] leading-snug text-gray-900">{q}</span>
           <span className="mt-1 w-8 h-8 shrink-0 rounded-full border border-gray-900 flex items-center justify-center">
@@ -204,7 +204,7 @@ function FAQItem({ q, a, id }) {
           </span>
         </button>
       </h3>
-      <div id={`faq-${id}`} hidden={!open} className="pb-6 pr-14 text-[16px] leading-relaxed text-gray-700 max-w-[62ch]">
+      <div id={`faq-${id}`} hidden={!open} className="pb-6 pr-14 max-md:pb-3 max-md:pr-2 text-[16px] leading-relaxed text-gray-700 max-w-[62ch]">
         {a}
       </div>
     </div>
@@ -530,15 +530,15 @@ export default function Home() {
 
       {/* ── HERO ─────────────────────────────────────────────────── */}
       <section className="bg-paper">
-        <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-14 lg:pt-20 lg:pb-24 grid lg:grid-cols-12 gap-x-12 gap-y-12 items-end">
+        <div className="ph-hero max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-14 lg:pt-20 lg:pb-24 grid lg:grid-cols-12 gap-x-12 gap-y-12 items-end">
           <div className="lg:col-span-7">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-gray-600 mb-6">
+            <p className="ph-hero-label text-[12px] font-semibold uppercase tracking-[0.18em] text-gray-600 mb-6">
               School search <span aria-hidden="true">·</span> Study abroad
             </p>
             <h1 className="font-display font-light text-[2.75rem] sm:text-[4rem] lg:text-[5.25rem] leading-[0.95] tracking-[-0.04em] text-gray-900 max-w-[13ch]">
               Choose your child’s school with the full picture.
             </h1>
-            <p className="mt-7 text-[17px] sm:text-[19px] leading-relaxed text-gray-700 max-w-[54ch]">
+            <p className="ph-hero-intro mt-7 text-[17px] sm:text-[19px] leading-relaxed text-gray-700 max-w-[54ch]">
               Compare {total > 0 ? <strong className="font-semibold text-gray-900 tabular-nums">{total.toLocaleString()}</strong> : 'hundreds of'} verified
               schools across Nigeria by fees, curriculum and exam results. When university comes, our counsellors help you apply to the UK, Canada, the US and beyond.
             </p>
@@ -611,8 +611,8 @@ export default function Home() {
               )}
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[15px] text-gray-700">
-              <span className="text-gray-600">Popular:</span>
+            <div className="ph-scroll ph-scroll-auto mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[15px] text-gray-700 max-md:flex-nowrap max-md:mt-1">
+              <span className="text-gray-600 shrink-0">Popular:</span>
               {[
                 ['Lagos', { state: 'Lagos' }],
                 ['Abuja', { state: 'FCT' }],
@@ -621,7 +621,7 @@ export default function Home() {
                 ['Under ₦300k', { minFee: '100000', maxFee: '300000' }],
               ].map(([label, partial]) => (
                 <button key={label} type="button" onClick={() => applyQuick(partial)}
-                  className="min-h-11 underline underline-offset-4 decoration-gray-400 hover:decoration-gray-900 text-gray-900">
+                  className="min-h-11 shrink-0 whitespace-nowrap underline underline-offset-4 decoration-gray-400 hover:decoration-gray-900 text-gray-900">
                   {label}
                 </button>
               ))}
@@ -629,7 +629,7 @@ export default function Home() {
           </div>
 
           {/* Image with offset marigold block */}
-          <div className="lg:col-span-5 relative">
+          <div className="ph-hide lg:col-span-5 relative">
             <div className="absolute -bottom-5 -right-5 sm:-bottom-7 sm:-right-7 w-3/4 h-3/4 bg-yellow-400" aria-hidden="true" />
             <img
               src={`${HERO_IMG}&w=900`}
@@ -645,7 +645,7 @@ export default function Home() {
       </section>
 
       {/* ── SERVICE TILES — signature colour blocks ─────────────────── */}
-      <section aria-label="What we do" className="grid md:grid-cols-3">
+      <section aria-label="What we do" className="ph-scroll ph-tiles grid md:grid-cols-3">
         <div className="bg-yellow-400 text-gray-900 px-6 sm:px-10 py-12 lg:py-16 flex flex-col">
           <p className="text-[12px] font-semibold uppercase tracking-[0.18em]">For parents</p>
           <p className="mt-5 font-display text-[1.6rem] lg:text-[1.85rem] leading-[1.15] tracking-[-0.015em] max-w-[24ch]">
@@ -696,7 +696,7 @@ export default function Home() {
 
       {/* ── EDITOR'S PICKS ───────────────────────────────────────── */}
       {(spotlightLoading || editorCards.length > 0) && (
-        <section className="bg-paper py-16 sm:py-20 lg:py-28">
+        <section className="bg-paper ph-sec py-16 sm:py-20 lg:py-28">
           <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
             <SectionHead
               title="Picked"
@@ -710,8 +710,8 @@ export default function Home() {
             ) : (
               <div className="-mx-5 px-5 sm:mx-0 sm:px-0 flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-5 overflow-x-auto snap-x snap-mandatory scroll-px-5 sm:scroll-px-0 sm:overflow-visible pb-2 sm:pb-0">
                 {editorCards.map((school) => (
-                  <div key={school._id} className="w-[80%] shrink-0 snap-start sm:w-auto">
-                    <SchoolCard school={school} onCompare={handleCompare}
+                  <div key={school._id} className="w-[62%] shrink-0 snap-start sm:w-auto">
+                    <SchoolCard phone="card" school={school} onCompare={handleCompare}
                       isSelected={!!selected.find((s) => s._id === school._id)} />
                   </div>
                 ))}
@@ -722,7 +722,7 @@ export default function Home() {
       )}
 
       {/* ── DIRECTORY ─────────────────────────────────────────────── */}
-      <section id="browse" className="bg-white border-t border-gray-900/10 py-16 sm:py-20 lg:py-28 scroll-mt-24">
+      <section id="browse" className="bg-white border-t border-gray-900/10 ph-sec py-16 sm:py-20 lg:py-28 scroll-mt-24">
         <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
           <SectionHead
             title="Directory"
@@ -815,8 +815,8 @@ export default function Home() {
           )}
 
           {loading ? (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-              {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-80 bg-gray-100 animate-pulse" />)}
+            <div className="ph-list grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-80 max-md:h-[108px] bg-gray-100 animate-pulse" />)}
             </div>
           ) : schools.length === 0 ? (
             <div className="py-16 border-t border-gray-900">
@@ -826,7 +826,7 @@ export default function Home() {
               </p>
             </div>
           ) : (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            <div className="ph-list grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
               {schools.map((school) => (
                 <SchoolCard key={school._id} school={school} onCompare={handleCompare}
                   isSelected={!!selected.find((s) => s._id === school._id)} />
@@ -849,7 +849,7 @@ export default function Home() {
           if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         };
         return (
-          <section className="bg-paper-deep py-16 sm:py-20 lg:py-28">
+          <section className="bg-paper-deep ph-sec py-16 sm:py-20 lg:py-28">
             <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
               <SectionHead
                 title="Stories"
@@ -881,7 +881,7 @@ export default function Home() {
                     {playlist.map((v, i) => {
                       const isCurrent = (reviewVideos[storyIndex] || reviewVideos[0]) === v;
                       return (
-                        <li key={v._id || v.videoUrl}>
+                        <li key={v._id || v.videoUrl} className={i >= 4 ? 'max-md:hidden' : ''}>
                           <button
                             type="button"
                             onClick={() => playFromList(i)}
@@ -891,7 +891,7 @@ export default function Home() {
                             onBlur={() => setStoryHover((h) => (h === i ? null : h))}
                             aria-current={isCurrent ? 'true' : undefined}
                             aria-label={`Play ${v.title || v.school}${v.duration ? ` (${v.duration})` : ''}`}
-                            className={`group w-full flex gap-4 py-4 text-left border-t ${i === 0 ? 'border-gray-900' : 'border-gray-900/20'} ${isCurrent ? 'bg-white/60' : ''}`}
+                            className={`group w-full flex gap-4 py-4 max-md:gap-2.5 max-md:py-2.5 text-left border-t ${i === 0 ? 'border-gray-900' : 'border-gray-900/20'} ${isCurrent ? 'bg-white/60' : ''}`}
                           >
                             <VideoTile
                               url={v.videoUrl}
@@ -901,7 +901,7 @@ export default function Home() {
                               previewStart={20}
                               playSize="sm"
                               interactive={false}
-                              className="w-32 sm:w-40 shrink-0"
+                              className="w-32 sm:w-40 max-md:w-[104px]! shrink-0"
                             />
                             <span className="min-w-0 pr-2">
                               <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-600">
@@ -917,7 +917,7 @@ export default function Home() {
                       );
                     })}
                   </ul>
-                  <Link to="/videos" className="mt-6 inline-flex items-center gap-2 h-11 px-5 rounded-full border border-gray-900 text-[15px] font-semibold text-gray-900 hover:bg-gray-900 hover:text-white transition-colors">
+                  <Link to="/videos" className="ph-more mt-6 inline-flex items-center gap-2 h-11 px-5 rounded-full border border-gray-900 text-[15px] font-semibold text-gray-900 hover:bg-gray-900 hover:text-white transition-colors">
                     All video reviews <ArrowRight size={15} aria-hidden="true" />
                   </Link>
                 </div>
@@ -928,7 +928,7 @@ export default function Home() {
       })()}
 
       {/* ── STATE INDEX ───────────────────────────────────────────── */}
-      <section className="bg-paper py-16 sm:py-20 lg:py-28">
+      <section className="bg-paper ph-sec py-16 sm:py-20 lg:py-28">
         <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
           <SectionHead
             title="By state"
@@ -939,10 +939,10 @@ export default function Home() {
             {STATE_INDEX.map(([state, name, sub], i) => (
               <li key={state} className={!showAllStates && i >= 12 ? 'hidden lg:block' : ''}>
                 <Link to={`/schools/state/${encodeURIComponent(state)}`}
-                  className="group flex items-start justify-between gap-3 py-4 border-t border-gray-900/20 hover:border-gray-900 transition-colors">
+                  className="group flex items-start justify-between gap-3 py-4 max-md:py-3 border-t border-gray-900/20 hover:border-gray-900 transition-colors">
                   <span>
                     <span className="block font-display text-[1.25rem] sm:text-[1.35rem] leading-tight text-gray-900">{name}</span>
-                    <span className="block mt-1 text-[14px] text-gray-600">{sub}</span>
+                    <span className="ph-hide block mt-1 text-[14px] text-gray-600">{sub}</span>
                   </span>
                   <ArrowUpRight size={18} className="mt-1 shrink-0 text-gray-400 group-hover:text-gray-900 transition-colors" aria-hidden="true" />
                 </Link>
@@ -951,7 +951,7 @@ export default function Home() {
           </ul>
           {!showAllStates && (
             <button type="button" onClick={() => setShowAllStates(true)}
-              className="lg:hidden mt-6 h-11 px-5 rounded-full border border-gray-900 text-[15px] font-semibold text-gray-900">
+              className="ph-more lg:hidden mt-6 h-11 px-5 rounded-full border border-gray-900 text-[15px] font-semibold text-gray-900">
               Show all 37
             </button>
           )}
@@ -959,14 +959,14 @@ export default function Home() {
       </section>
 
       {/* ── WHY US — numbers ──────────────────────────────────────── */}
-      <section className="bg-green-800 text-white py-16 sm:py-20 lg:py-28">
+      <section className="bg-green-800 text-white ph-sec py-16 sm:py-20 lg:py-28">
         <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-12 gap-x-12 gap-y-12">
             <div className="lg:col-span-5">
               <h2 className="font-display font-light text-[2.5rem] sm:text-[3.25rem] lg:text-[4.25rem] leading-[0.95] tracking-[-0.035em] text-white">
                 Why families use us <span className="text-white/35" aria-hidden="true">/</span>
               </h2>
-              <p className="mt-6 text-[17px] leading-relaxed text-white/80 max-w-[44ch]">
+              <p className="ph-clamp3 mt-6 text-[17px] leading-relaxed text-white/80 max-w-[44ch]">
                 We started because choosing a school in Nigeria meant asking around and hoping for the best. Now parents
                 in four countries use the same verified data to decide — and the same team to apply abroad.
               </p>
@@ -974,9 +974,9 @@ export default function Home() {
                 About Education Naija &amp; Overseas
               </Link>
             </div>
-            <dl className="lg:col-span-7">
+            <dl className="ph-grid2 lg:col-span-7">
               {NUMBERS.map(({ value, label }) => (
-                <div key={label} className="flex items-baseline justify-between gap-6 py-5 border-t border-white/25">
+                <div key={label} className="flex items-baseline justify-between gap-6 py-5 border-t border-white/25 max-md:flex-col-reverse max-md:items-start max-md:justify-end max-md:gap-1 max-md:py-3">
                   <dt className="text-[15px] text-white/80 max-w-[22ch]">{label}</dt>
                   <dd className="font-display font-light text-[3rem] sm:text-[4rem] leading-none tracking-[-0.03em] tabular-nums text-white">{value}</dd>
                 </div>
@@ -988,7 +988,7 @@ export default function Home() {
             {SERVICES.map(({ title, desc }) => (
               <div key={title} className="pt-4 border-t border-white/25">
                 <h3 className="text-[17px] font-semibold text-white">{title}</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-white/75">{desc}</p>
+                <p className="ph-clamp2 mt-2 text-[15px] leading-relaxed text-white/75">{desc}</p>
               </div>
             ))}
           </div>
@@ -996,7 +996,7 @@ export default function Home() {
       </section>
 
       {/* ── TESTIMONIALS ──────────────────────────────────────────── */}
-      <section className="bg-paper-deep py-16 sm:py-20 lg:py-28">
+      <section className="bg-paper-deep ph-sec py-16 sm:py-20 lg:py-28">
         <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
           <SectionHead title="In their words" label="Parent and student reviews" />
           <figure className="grid lg:grid-cols-12 gap-x-12 mb-16">
@@ -1010,7 +1010,7 @@ export default function Home() {
               {TESTIMONIALS[0].role}
             </figcaption>
           </figure>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-10">
+          <div className="ph-scroll grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-10">
             {TESTIMONIALS.slice(1).map((t, i) => (
               <figure key={t.name} className={`pt-4 border-t border-gray-900/25 ${i >= 3 ? 'hidden sm:block' : ''}`}>
                 <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-gray-600">{t.category}</p>
@@ -1021,7 +1021,7 @@ export default function Home() {
               </figure>
             ))}
           </div>
-          <Link to="/reviews" className="mt-14 inline-flex items-center gap-2 h-11 px-5 rounded-full border border-gray-900 text-[15px] font-semibold text-gray-900 hover:bg-gray-900 hover:text-white transition-colors">
+          <Link to="/reviews" className="ph-more mt-14 inline-flex items-center gap-2 h-11 px-5 rounded-full border border-gray-900 text-[15px] font-semibold text-gray-900 hover:bg-gray-900 hover:text-white transition-colors">
             Read all parent reviews
           </Link>
         </div>
@@ -1031,19 +1031,19 @@ export default function Home() {
           Light editorial split: the pitch on the page, the proof in a brand
           panel. Admin "theme" picks the panel colour: dark→marigold (default),
           green→forest, blue→atlantic. */}
-      <section className="bg-white border-t border-gray-900/10 py-16 sm:py-20 lg:py-28">
+      <section className="bg-white border-t border-gray-900/10 ph-sec py-16 sm:py-20 lg:py-28">
         <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-x-12 gap-y-10 items-start">
           <div className="lg:col-span-6 flex flex-col">
             <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-gray-600">{b.badge}</p>
             <h2 className="mt-5 font-display font-light text-[2.4rem] sm:text-[3.25rem] lg:text-[3.75rem] leading-[0.98] tracking-[-0.035em] text-gray-900 max-w-[16ch]">
               {b.headline}
             </h2>
-            <p className="mt-6 text-[17px] sm:text-[19px] leading-relaxed text-gray-700 max-w-[52ch]">{b.body}</p>
+            <p className="ph-clamp3 mt-6 text-[17px] sm:text-[19px] leading-relaxed text-gray-700 max-w-[52ch]">{b.body}</p>
 
             {b.bullets?.filter(Boolean).length > 0 && (
-              <ul className="mt-8 grid sm:grid-cols-2 gap-x-8 max-w-xl">
+              <ul className="ph-grid2 mt-8 grid sm:grid-cols-2 gap-x-8 max-w-xl">
                 {b.bullets.filter(Boolean).map((item, i) => (
-                  <li key={i} className="py-2.5 border-t border-gray-900/20 text-[15px] text-gray-800">{item}</li>
+                  <li key={i} className="py-2.5 max-md:py-2 border-t border-gray-900/20 text-[15px] text-gray-800">{item}</li>
                 ))}
               </ul>
             )}
@@ -1071,7 +1071,7 @@ export default function Home() {
               src={b.bgImage || OWNERS_IMG}
               alt={b.bgImage ? '' : 'Secondary school students in blue uniforms during a lesson in Port Harcourt'}
               loading="lazy" width="1100" height="733"
-              className="w-full aspect-[3/2] object-cover"
+              className="ph-hide w-full aspect-[3/2] object-cover"
             />
             {b.stats?.length > 0 && (
               <dl className={`${bannerPanel} p-7 sm:p-9 grid grid-cols-2 gap-x-8 gap-y-7`}>
@@ -1088,7 +1088,7 @@ export default function Home() {
       </section>
 
       {/* ── FAQ ───────────────────────────────────────────────────── */}
-      <section className="bg-paper py-16 sm:py-20 lg:py-28">
+      <section className="bg-paper ph-sec py-16 sm:py-20 lg:py-28">
         <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-x-12 gap-y-10">
           <div className="lg:col-span-4">
             <h2 className="font-display font-light text-[2.5rem] sm:text-[3.25rem] leading-[0.95] tracking-[-0.035em] text-gray-900">
@@ -1109,7 +1109,7 @@ export default function Home() {
 
       {/* ── JOURNAL ───────────────────────────────────────────────── */}
       {lead && (
-        <section className="bg-white border-t border-gray-900/10 py-16 sm:py-20 lg:py-28" aria-label="From the journal">
+        <section className="bg-white border-t border-gray-900/10 ph-sec py-16 sm:py-20 lg:py-28" aria-label="From the journal">
           <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
             <SectionHead title="Journal" label="Guides and news">
               <Link to="/blog" className="min-h-11 inline-flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.16em] text-gray-900 underline underline-offset-4">
@@ -1119,17 +1119,17 @@ export default function Home() {
             <div className="grid lg:grid-cols-12 gap-x-12 gap-y-12">
               <Link to={`/blog/${lead.slug}`} className="group lg:col-span-7 block">
                 {lead.coverImage ? (
-                  <img src={lead.coverImage} alt="" loading="lazy" className="w-full aspect-[3/2] object-cover" />
+                  <img src={lead.coverImage} alt="" loading="lazy" className="ph-lead-img w-full aspect-[3/2] object-cover" />
                 ) : (
                   <div className="w-full aspect-[3/2] bg-paper-deep flex items-end p-6">
                     <span className="font-display text-[2.5rem] leading-none text-gray-900/70">{lead.category || 'Journal'}</span>
                   </div>
                 )}
                 {lead.category && <p className="mt-5 text-[12px] font-semibold uppercase tracking-[0.14em] text-gray-600">{lead.category}</p>}
-                <h3 className="mt-2 font-display text-[1.9rem] sm:text-[2.3rem] leading-[1.1] tracking-[-0.02em] text-gray-900 group-hover:underline underline-offset-4 decoration-1">
+                <h3 className="ph-lead-title mt-2 font-display text-[1.9rem] sm:text-[2.3rem] leading-[1.1] tracking-[-0.02em] text-gray-900 group-hover:underline underline-offset-4 decoration-1">
                   {lead.title}
                 </h3>
-                {lead.excerpt && <p className="mt-3 text-[17px] leading-relaxed text-gray-700 max-w-[60ch] line-clamp-3">{lead.excerpt}</p>}
+                {lead.excerpt && <p className="ph-clamp2 mt-3 text-[17px] leading-relaxed text-gray-700 max-w-[60ch] line-clamp-3">{lead.excerpt}</p>}
                 {lead.readTime && (
                   <p className="mt-3 inline-flex items-center gap-1.5 text-[14px] text-gray-600"><Clock size={14} aria-hidden="true" /> {lead.readTime} min read</p>
                 )}
@@ -1139,16 +1139,16 @@ export default function Home() {
                 <ul className="lg:col-span-5">
                   {sidePosts.map((post) => (
                     <li key={post._id}>
-                      <Link to={`/blog/${post.slug}`} className="group flex gap-5 py-5 border-t border-gray-900/20">
-                        <div className="flex-1 min-w-0">
+                      <Link to={`/blog/${post.slug}`} className="pr-row group flex gap-5 py-5 border-t border-gray-900/20">
+                        <div className="pr-text flex-1 min-w-0">
                           {post.category && <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-gray-600">{post.category}</p>}
-                          <h3 className="mt-1.5 font-display text-[1.3rem] leading-snug text-gray-900 group-hover:underline underline-offset-4 decoration-1 line-clamp-3">
+                          <h3 className="pr-title mt-1.5 font-display text-[1.3rem] leading-snug text-gray-900 group-hover:underline underline-offset-4 decoration-1 line-clamp-3">
                             {post.title}
                           </h3>
-                          {post.readTime && <p className="mt-2 text-[14px] text-gray-600">{post.readTime} min read</p>}
+                          {post.readTime && <p className="pr-meta mt-2 text-[14px] text-gray-600">{post.readTime} min read</p>}
                         </div>
                         {post.coverImage && (
-                          <img src={post.coverImage} alt="" loading="lazy" width="112" height="112" className="w-24 h-24 sm:w-28 sm:h-28 object-cover shrink-0" />
+                          <img src={post.coverImage} alt="" loading="lazy" width="112" height="112" className="pr-thumb w-24 h-24 sm:w-28 sm:h-28 object-cover shrink-0" />
                         )}
                       </Link>
                     </li>

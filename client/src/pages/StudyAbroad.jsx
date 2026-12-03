@@ -385,8 +385,8 @@ export default function StudyAbroad() {
           </div>
 
           <div className="lg:col-span-5 relative">
-            <div className="absolute -bottom-5 -right-5 sm:-bottom-7 sm:-right-7 w-3/4 h-3/4 bg-yellow-400" aria-hidden="true" />
-            <div className="relative w-full aspect-[4/3] bg-gray-200 overflow-hidden">
+            <div className="ph-hide absolute -bottom-5 -right-5 sm:-bottom-7 sm:-right-7 w-3/4 h-3/4 bg-yellow-400" aria-hidden="true" />
+            <div className="relative w-full aspect-[4/3] max-md:aspect-[16/9]! bg-gray-200 overflow-hidden">
               {HERO_SLIDES.map((s, i) => (
                 <img
                   key={s.country}

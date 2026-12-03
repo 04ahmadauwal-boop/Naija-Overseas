@@ -27,10 +27,10 @@ export default function PageHero({ label, title, intro, actions = [], image, ima
   const hasImage = Boolean(image);
   return (
     <section className="bg-paper border-b border-gray-900/10">
-      <div className={`max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 ${compact ? 'pt-10 pb-10 sm:pt-14 sm:pb-12' : 'pt-12 pb-14 sm:pt-16 lg:pt-20 lg:pb-20'} ${hasImage ? 'grid lg:grid-cols-12 gap-x-12 gap-y-12 items-end' : ''}`}>
+      <div className={`ph-hero max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 ${compact ? 'pt-10 pb-10 sm:pt-14 sm:pb-12' : 'pt-12 pb-14 sm:pt-16 lg:pt-20 lg:pb-20'} ${hasImage ? 'grid lg:grid-cols-12 gap-x-12 gap-y-12 items-end' : ''}`}>
         <div className={hasImage ? 'lg:col-span-7' : ''}>
           {label && (
-            <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-gray-600 mb-5">{label}</p>
+            <p className="ph-hero-label text-[12px] font-semibold uppercase tracking-[0.18em] text-gray-600 mb-5">{label}</p>
           )}
           <h1 className={`font-display font-light text-gray-900 tracking-[-0.035em] leading-[0.98] max-w-[18ch] ${
             compact ? 'text-[2.4rem] sm:text-[3.25rem] lg:text-[4rem]' : 'text-[2.6rem] sm:text-[3.75rem] lg:text-[4.75rem]'
@@ -38,10 +38,10 @@ export default function PageHero({ label, title, intro, actions = [], image, ima
             {title}
           </h1>
           {intro && (
-            <p className="mt-6 text-[17px] sm:text-[19px] leading-relaxed text-gray-700 max-w-[58ch]">{intro}</p>
+            <p className="ph-hero-intro mt-6 text-[17px] sm:text-[19px] leading-relaxed text-gray-700 max-w-[58ch]">{intro}</p>
           )}
           {actions.length > 0 && (
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 max-md:gap-x-4 max-md:gap-y-1">
               {actions.map((a) => {
                 const cls = a.primary
                   ? 'inline-flex items-center h-12 px-6 rounded-full bg-gray-900 text-white text-[15px] font-semibold hover:bg-green-700 transition-colors'
@@ -56,7 +56,7 @@ export default function PageHero({ label, title, intro, actions = [], image, ima
         </div>
 
         {hasImage && (
-          <div className="lg:col-span-5 relative">
+          <div className="ph-hide lg:col-span-5 relative">
             <div className="absolute -bottom-5 -right-5 sm:-bottom-7 sm:-right-7 w-3/4 h-3/4 bg-yellow-400" aria-hidden="true" />
             <img src={image} alt={imageAlt} width="900" height="700" className="relative w-full aspect-[4/3] object-cover" />
           </div>

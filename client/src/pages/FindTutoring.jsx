@@ -106,7 +106,7 @@ function TutorRow({ tutor }) {
   ].filter(Boolean);
 
   return (
-    <li className="grid grid-cols-[3.5rem_1fr] sm:grid-cols-[5.5rem_1fr_11rem] gap-x-4 sm:gap-x-7 gap-y-4 py-7 border-b border-gray-900/15">
+    <li className="grid grid-cols-[3.5rem_1fr] sm:grid-cols-[5.5rem_1fr_11rem] gap-x-4 sm:gap-x-7 gap-y-4 py-7 border-b border-gray-900/15 max-md:gap-x-3 max-md:gap-y-2 max-md:py-3">
       <Link to={href} tabIndex={-1} aria-hidden="true" className="block">
         {tutor.profilePhoto ? (
           <img src={tutor.profilePhoto} alt="" loading="lazy"
@@ -122,7 +122,7 @@ function TutorRow({ tutor }) {
         <h3 className="font-display text-[1.4rem] sm:text-[1.6rem] leading-tight text-gray-900">
           <Link to={href} className="hover:underline underline-offset-4 decoration-1">{name}</Link>
         </h3>
-        <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-gray-700">
+        <p className="mt-1.5 max-md:mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-gray-700">
           {tutor.isVerified && (
             <span className="inline-flex items-center gap-1 font-semibold text-green-700">
               <CheckCircle size={14} aria-hidden="true" /> Verified
@@ -136,9 +136,9 @@ function TutorRow({ tutor }) {
             </span>
           )}
         </p>
-        {facts.length > 0 && <p className="mt-1 text-[14px] text-gray-600">{facts.join(' · ')}</p>}
+        {facts.length > 0 && <p className="mt-1 text-[14px] text-gray-600 max-md:mt-0.5 max-md:line-clamp-1">{facts.join(' · ')}</p>}
         {subjects.length > 0 && (
-          <p className="mt-3 text-[15px] text-gray-900">
+          <p className="mt-3 text-[15px] text-gray-900 max-md:mt-1 max-md:line-clamp-1">
             {subjects.slice(0, 5).join(', ')}
             {subjects.length > 5 && <span className="text-gray-600"> +{subjects.length - 5} more</span>}
           </p>
@@ -156,7 +156,7 @@ function TutorRow({ tutor }) {
         )}
       </div>
 
-      <div className="col-span-2 sm:col-span-1 flex sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-4 sm:gap-5 pt-4 sm:pt-0 border-t sm:border-t-0 border-gray-900/10 sm:text-right">
+      <div className="col-span-2 sm:col-span-1 flex sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-4 sm:gap-5 pt-4 sm:pt-0 max-md:pt-2 border-t sm:border-t-0 border-gray-900/10 sm:text-right">
         <div>
           {rateStr ? (
             <p className="font-display text-[1.6rem] leading-none tabular-nums text-gray-900">
@@ -172,7 +172,7 @@ function TutorRow({ tutor }) {
           )}
         </div>
         <Link to={href}
-          className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-gray-900 text-white text-[14px] font-semibold hover:bg-green-700 transition-colors whitespace-nowrap">
+          className="inline-flex items-center gap-2 h-11 px-5 max-md:px-4 rounded-full bg-gray-900 text-white text-[14px] font-semibold hover:bg-green-700 transition-colors whitespace-nowrap">
           Book session <ArrowRight size={14} aria-hidden="true" />
         </Link>
       </div>
@@ -382,29 +382,29 @@ export default function FindTutoring() {
         image="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1100&q=75"
         imageAlt="Students working together around a laptop"
       >
-        <form onSubmit={handleSearch} className="mt-9 grid sm:grid-cols-[1.4fr_1fr_1fr_auto] gap-3 items-end max-w-3xl">
-          <label className="block">
-            <span className="block text-[12px] font-semibold uppercase tracking-[0.16em] text-gray-600 mb-2">Subject</span>
-            <select value={filters.subject} onChange={e => update("subject", e.target.value)} className="h-12 w-full border border-gray-900/30 bg-white px-3 text-[15px] text-gray-900">
+        <form onSubmit={handleSearch} className="mt-9 grid sm:grid-cols-[1.4fr_1fr_1fr_auto] gap-3 items-end max-w-3xl max-md:grid-cols-2 max-md:gap-2">
+          <label className="block max-md:col-span-2">
+            <span className="block text-[12px] font-semibold uppercase tracking-[0.16em] text-gray-600 mb-2 max-md:mb-1">Subject</span>
+            <select value={filters.subject} onChange={e => update("subject", e.target.value)} className="h-12 max-md:h-11 w-full border border-gray-900/30 bg-white px-3 text-[15px] text-gray-900">
               <option value="">Any subject</option>
               {POPULAR_SUBJECTS.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
           </label>
           <label className="block">
-            <span className="block text-[12px] font-semibold uppercase tracking-[0.16em] text-gray-600 mb-2">Level</span>
-            <select value={filters.level} onChange={e => update("level", e.target.value)} className="h-12 w-full border border-gray-900/30 bg-white px-3 text-[15px] text-gray-900">
+            <span className="block text-[12px] font-semibold uppercase tracking-[0.16em] text-gray-600 mb-2 max-md:mb-1">Level</span>
+            <select value={filters.level} onChange={e => update("level", e.target.value)} className="h-12 max-md:h-11 w-full border border-gray-900/30 bg-white px-3 text-[15px] text-gray-900">
               {LEVELS.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
             </select>
           </label>
           <label className="block">
-            <span className="block text-[12px] font-semibold uppercase tracking-[0.16em] text-gray-600 mb-2">Mode</span>
-            <select value={filters.mode} onChange={e => update("mode", e.target.value)} className="h-12 w-full border border-gray-900/30 bg-white px-3 text-[15px] text-gray-900">
+            <span className="block text-[12px] font-semibold uppercase tracking-[0.16em] text-gray-600 mb-2 max-md:mb-1">Mode</span>
+            <select value={filters.mode} onChange={e => update("mode", e.target.value)} className="h-12 max-md:h-11 w-full border border-gray-900/30 bg-white px-3 text-[15px] text-gray-900">
               <option value="">Any mode</option>
               <option value="online">Online</option>
               <option value="in-person">In person</option>
             </select>
           </label>
-          <button type="submit" className="h-12 px-6 rounded-full bg-gray-900 text-white text-[15px] font-semibold hover:bg-green-700 transition-colors whitespace-nowrap">
+          <button type="submit" className="h-12 max-md:h-11 max-md:col-span-2 px-6 rounded-full bg-gray-900 text-white text-[15px] font-semibold hover:bg-green-700 transition-colors whitespace-nowrap">
             Find tutors
           </button>
         </form>

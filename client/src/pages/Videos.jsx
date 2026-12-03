@@ -58,16 +58,16 @@ function VideoCard({ video, onClick }) {
       />
 
       {/* Info */}
-      <div className="p-4 cursor-pointer" onClick={() => onClick(video)}>
-        <h3 className="font-bold text-gray-900 text-sm leading-snug line-clamp-2 group-hover:text-green-700 transition mb-1.5">
+      <div className="p-4 max-md:p-2 cursor-pointer" onClick={() => onClick(video)}>
+        <h3 className="font-bold text-gray-900 text-sm leading-snug line-clamp-2 group-hover:text-green-700 transition mb-1.5 max-md:mb-0.5 max-md:leading-[1.3]">
           {video.title}
         </h3>
         {video.school && (
           <p className="text-xs text-gray-400 truncate">{video.school}</p>
         )}
-        <div className="mt-3 flex items-center justify-between">
-          <span className="text-xs text-gray-300">{new Date(video.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-          <span className="flex items-center gap-1 text-xs font-semibold text-green-700 bg-green-50 px-2.5 py-1 rounded-sm group-hover:bg-green-100 transition">
+        <div className="mt-3 max-md:mt-1 flex items-center justify-between">
+          <span className="text-xs text-gray-300 max-md:text-gray-500">{new Date(video.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+          <span className="ph-hide flex items-center gap-1 text-xs font-semibold text-green-700 bg-green-50 px-2.5 py-1 rounded-sm group-hover:bg-green-100 transition">
             <Play size={10} fill="currentColor" /> Watch Now
           </span>
         </div>
@@ -178,11 +178,11 @@ export default function Videos() {
       </div>
 
       {/* ── GRID ─────────────────────────────────────────── */}
-      <div className="max-w-7xl mx-auto px-4 py-8">
+      <div className="max-w-7xl mx-auto px-4 py-8 max-md:py-4">
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          <div className="ph-grid2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="bg-gray-100 rounded-2xl h-64 animate-pulse" />
+              <div key={i} className="bg-gray-100 rounded-2xl h-64 max-md:h-40 animate-pulse" />
             ))}
           </div>
         ) : videos.length === 0 ? (
@@ -193,10 +193,10 @@ export default function Videos() {
           </div>
         ) : (
           <>
-            <p className="text-gray-400 text-sm mb-6">
+            <p className="text-gray-400 max-md:text-gray-600 text-sm mb-6">
               Showing <span className="font-semibold text-gray-700">{videos.length}</span> of <span className="font-semibold text-gray-700">{total}</span> videos
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            <div className="ph-grid2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
               {videos.map((v) => (
                 <VideoCard key={v._id} video={v} onClick={setActiveVideo} />
               ))}

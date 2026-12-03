@@ -451,11 +451,11 @@ export default function SchoolDetail() {
             </div>
 
             <figure className="lg:col-span-5 relative">
-              <div className="absolute -bottom-5 -right-5 sm:-bottom-7 sm:-right-7 w-3/4 h-3/4 bg-yellow-400" aria-hidden="true" />
+              <div className="ph-hide absolute -bottom-5 -right-5 sm:-bottom-7 sm:-right-7 w-3/4 h-3/4 bg-yellow-400" aria-hidden="true" />
               <button type="button" disabled={!photos.length} onClick={() => setGalleryLightboxIdx(0)}
-                className="relative block w-full disabled:cursor-default" aria-label={photos.length ? `Open ${photos.length} photo${photos.length !== 1 ? 's' : ''}` : undefined}>
+                className="relative block w-full disabled:cursor-default max-md:opacity-100" aria-label={photos.length ? `Open ${photos.length} photo${photos.length !== 1 ? 's' : ''}` : undefined}>
                 <img src={heroCover.src} alt={heroCover.illustrative ? '' : school.name} width="900" height="675"
-                  className="w-full aspect-[4/3] object-cover bg-gray-200" />
+                  className="w-full aspect-[4/3] max-md:aspect-[16/9]! object-cover bg-gray-200" />
                 {photos.length > 1 && (
                   <span className="absolute left-0 bottom-0 bg-gray-900 text-white text-[13px] font-semibold px-3 py-2">
                     {photos.length} photos

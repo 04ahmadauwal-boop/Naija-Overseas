@@ -63,12 +63,12 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
 
         {/* Statement + contact */}
-        <div className="grid lg:grid-cols-12 gap-10 pt-14 pb-12 lg:pt-20 lg:pb-16 border-b border-gray-900">
+        <div className="grid lg:grid-cols-12 gap-10 pt-14 pb-12 lg:pt-20 lg:pb-16 border-b border-gray-900 max-md:gap-6 max-md:pt-7 max-md:pb-6">
           <div className="lg:col-span-7">
             <p className="font-display text-[2rem] sm:text-[2.6rem] lg:text-[3.25rem] leading-[1.02] tracking-tight text-gray-900 max-w-[16ch]">
               Choosing a school is a big decision. Talk it through with us.
             </p>
-            <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-[15px]">
+            <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-[15px] max-md:gap-x-5 max-md:gap-y-0">
               <a href="https://wa.me/2347065896598" target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4 decoration-1 hover:decoration-2">
                 WhatsApp a counsellor
               </a>
@@ -79,7 +79,7 @@ export default function Footer() {
 
           <div className="lg:col-span-4 lg:col-start-9">
             <h2 className="font-sans text-[12px] font-semibold uppercase tracking-[0.16em] mb-3">The monthly letter</h2>
-            <p className="text-[15px] text-gray-900/80 mb-5 max-w-sm">
+            <p className="text-[15px] text-gray-900/80 mb-5 max-w-sm max-md:mb-2">
               Admission windows, fee changes and scholarship deadlines for Nigerian and overseas schools. Once a month.
             </p>
             <form onSubmit={handleNewsletter} className="flex items-end gap-3 max-w-sm">
@@ -101,7 +101,7 @@ export default function Footer() {
         </div>
 
         {/* Link columns */}
-        <div className="grid grid-cols-2 md:grid-cols-12 gap-x-6 gap-y-10 py-12">
+        <div className="grid grid-cols-2 md:grid-cols-12 gap-x-6 gap-y-10 py-12 max-md:gap-y-5 max-md:py-6">
           <div className="col-span-2 md:col-span-3">
             <p className="font-display text-[1.375rem] leading-tight font-semibold">
               Naija <span className="italic font-normal">&amp;</span> Overseas
@@ -112,11 +112,11 @@ export default function Footer() {
           </div>
           {COLS.map(({ heading, links }) => (
             <nav key={heading} aria-label={heading} className="md:col-span-3">
-              <h2 className="font-sans text-[12px] font-semibold uppercase tracking-[0.16em] mb-4">{heading}</h2>
-              <ul className="space-y-1">
+              <h2 className="font-sans text-[12px] font-semibold uppercase tracking-[0.16em] mb-4 max-md:mb-1">{heading}</h2>
+              <ul className="space-y-1 max-md:space-y-0">
                 {links.map(([to, label]) => (
                   <li key={label}>
-                    <Link to={to} className="inline-block py-1 text-[15px] hover:underline underline-offset-4">
+                    <Link to={to} className="inline-block py-1 text-[15px] hover:underline underline-offset-4 max-md:flex max-md:items-center max-md:min-h-11 max-md:py-0">
                       {label}
                     </Link>
                   </li>
@@ -127,7 +127,7 @@ export default function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="border-t border-gray-900/25 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13px]">
+        <div className="border-t border-gray-900/25 py-6 max-md:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13px]">
           <p>&copy; {new Date().getFullYear()} Education Naija &amp; Overseas. Lagos, Nigeria.</p>
           <div className="flex gap-5">
             <a href="#" className="hover:underline underline-offset-4">Privacy</a>

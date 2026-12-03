@@ -18,7 +18,7 @@ export function Section({ tone = 'paper', id, className = '', children, ...rest 
     ink: 'bg-gray-950 text-white',
   }[tone];
   return (
-    <section id={id} className={`${bg} py-16 sm:py-20 lg:py-28 ${className}`} {...rest}>
+    <section id={id} className={`${bg} ph-sec py-16 sm:py-20 lg:py-28 ${className}`} {...rest}>
       <div className={wrap}>{children}</div>
     </section>
   );
@@ -26,7 +26,7 @@ export function Section({ tone = 'paper', id, className = '', children, ...rest 
 
 export function SectionHead({ title, label, intro, dark = false, children }) {
   return (
-    <header className="grid lg:grid-cols-12 gap-x-10 gap-y-5 mb-10 lg:mb-14">
+    <header className="ph-head grid lg:grid-cols-12 gap-x-10 gap-y-5 mb-10 lg:mb-14">
       <div className="lg:col-span-7 flex flex-wrap items-baseline gap-x-5 gap-y-2">
         <h2 className={`font-display font-light text-[2.4rem] sm:text-[3.1rem] lg:text-[4rem] leading-[0.98] tracking-[-0.035em] ${dark ? 'text-white' : 'text-gray-900'}`}>
           {title} <span className={dark ? 'text-white/35' : 'text-gray-400'} aria-hidden="true">/</span>
@@ -111,7 +111,7 @@ export function Quotes({ items }) {
           {first.role}
         </figcaption>
       </figure>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-10">
+      <div className="ph-scroll grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-10">
         {rest.map((t) => (
           <figure key={t.name} className="pt-4 border-t border-gray-900/25">
             {t.meta && <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-gray-600">{t.meta}</p>}
@@ -132,14 +132,14 @@ function FAQItem({ q, a, id }) {
     <div className="border-b border-gray-900/20">
       <h3>
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={id}
-          className="w-full flex items-start justify-between gap-6 py-5 text-left">
+          className="w-full flex items-start justify-between gap-6 py-5 text-left max-md:gap-3 max-md:py-3">
           <span className="font-display text-[1.2rem] sm:text-[1.35rem] leading-snug text-gray-900">{q}</span>
           <span className="mt-1 w-8 h-8 shrink-0 rounded-full border border-gray-900 flex items-center justify-center">
             {open ? <Minus size={14} /> : <Plus size={14} />}
           </span>
         </button>
       </h3>
-      <div id={id} hidden={!open} className="pb-6 pr-14 text-[16px] leading-relaxed text-gray-700 max-w-[62ch]">{a}</div>
+      <div id={id} hidden={!open} className="pb-6 pr-14 max-md:pb-3 max-md:pr-2 text-[16px] leading-relaxed text-gray-700 max-w-[62ch]">{a}</div>
     </div>
   );
 }

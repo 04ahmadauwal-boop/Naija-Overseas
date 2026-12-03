@@ -444,39 +444,39 @@ export default function StateSchools() {
                   <div key={lga} className="rounded-2xl overflow-hidden shadow-md">
 
                     {/* ── Collapsed LGA card ────────────────────────── */}
-                    <div className="relative" style={{ minHeight: '240px' }}>
+                    <div className="relative max-md:min-h-0!" style={{ minHeight: '240px' }}>
                       {/* Per-LGA background image (falls back to state image, then gradient) */}
                       {lgaImage ? (
                         <img
                           src={lgaImage}
                           alt=""
                           onError={(e) => { e.target.style.display = 'none'; }}
-                          className="absolute inset-0 w-full h-full object-cover"
+                          className="ph-hide absolute inset-0 w-full h-full object-cover"
                         />
                       ) : (
-                        <div className={`absolute inset-0 bg-linear-to-r ${meta.color}`} />
+                        <div className={`ph-hide absolute inset-0 bg-linear-to-r ${meta.color}`} />
                       )}
                       {/* Subtle dark veil */}
-                      <div className="absolute inset-0 bg-linear-to-r from-black/55 via-black/30 to-black/5" />
+                      <div className="ph-hide absolute inset-0 bg-linear-to-r from-black/55 via-black/30 to-black/5" />
 
                       {/* Glassy, slanted content card — leaves right edge showing background */}
-                      <div className="relative z-10 p-4 sm:p-5" style={{ width: '88%' }}>
+                      <div className="relative z-10 p-4 sm:p-5 max-md:p-0! max-md:w-full!" style={{ width: '88%' }}>
                         <div>
-                          <div className="relative p-5 sm:p-6 bg-gray-950 text-white max-w-xl">
+                          <div className="relative p-5 sm:p-6 max-md:p-3! bg-gray-950 text-white max-w-xl">
 
                             {/* Badge */}
-                            <span className="text-[12px] font-semibold uppercase tracking-[0.18em] text-yellow-400">
+                            <span className="ph-hide text-[12px] font-semibold uppercase tracking-[0.18em] text-yellow-400">
                               Education hub
                             </span>
 
                             {/* Title */}
-                            <h3 className="relative mt-3 font-display text-[1.9rem] sm:text-[2.3rem] leading-none tracking-[-0.02em] text-white">
+                            <h3 className="relative mt-3 max-md:mt-0 font-display text-[1.9rem] sm:text-[2.3rem] leading-none tracking-[-0.02em] text-white">
                               {lga}
                             </h3>
                             
 
                             {/* Description with amber left border */}
-                            <div className="relative mt-3 mb-5">
+                            <div className="ph-hide relative mt-3 mb-5">
                               <p className="text-sm text-white/70 leading-relaxed">
                                 Discover the most prestigious schools in {lga}, {state} State — where quality education meets community.
                               </p>
@@ -487,19 +487,19 @@ export default function StateSchools() {
                               const counts = lgaCounts[lga];
                               const isLoading = !(lga in lgaCounts);
                               return (
-                                <div className="relative grid grid-cols-3 gap-2 mb-5">
+                                <div className="relative grid grid-cols-3 gap-2 mb-5 max-md:my-2.5">
                                   {[
                                     { label: 'Total Schools',      val: counts?.total      },
                                     { label: 'Listed on Platform', val: counts?.total      },
                                     { label: 'Top Schools',        val: counts?.featured   },
                                   ].map(({ label, val }) => (
-                                    <div key={label} className="pt-2 border-t border-white/25">
+                                    <div key={label} className="pt-2 max-md:pt-1.5 border-t border-white/25">
                                       {isLoading ? (
                                         <div className="h-5 w-8 bg-white/20 rounded animate-pulse mx-auto mb-1" />
                                       ) : (
                                         <div className="font-display text-[1.75rem] leading-none text-white tabular-nums">{val ?? 0}</div>
                                       )}
-                                      <div className="text-[12px] text-white/70 leading-tight mt-1">{label}</div>
+                                      <div className="text-[12px] text-white/70 leading-tight mt-1 max-md:mt-0.5">{label}</div>
                                     </div>
                                   ))}
                                 </div>
@@ -548,7 +548,7 @@ export default function StateSchools() {
                             <p className="text-sm text-gray-400 mt-2">No listed schools found in {lga} yet.</p>
                           </div>
                         ) : (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-md:gap-2!">
                             {lgaSchools.map((school, idx) => {
                               const badge = SCHOOL_BADGES[idx] || { icon: '📚', label: 'Listed School', bg: 'bg-amber-50 text-amber-700 border border-amber-200' };
                               const features = [
@@ -558,7 +558,7 @@ export default function StateSchools() {
                               ].filter(Boolean).slice(0, 3);
 
                               return (
-                                <div key={school._id} className="bg-white rounded-2xl border border-gray-100 p-5 hover:shadow-md transition-shadow flex flex-col">
+                                <div key={school._id} className="bg-white rounded-2xl border border-gray-100 p-5 max-md:p-3! hover:shadow-md transition-shadow flex flex-col">
                                   {/* School badge */}
                                   <span className={`inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-sm w-fit ${badge.bg}`}>
                                     {badge.icon} {badge.label}
@@ -571,7 +571,7 @@ export default function StateSchools() {
 
                                   {/* Feature bullets */}
                                   {features.length > 0 && (
-                                    <ul className="mt-3 space-y-2 flex-1">
+                                    <ul className="mt-3 space-y-2 flex-1 max-md:mt-1.5 max-md:space-y-1">
                                       {features.map((f, fi) => {
                                         const icons = ['🌐', '🏫', '📍'];
                                         return (
@@ -585,7 +585,7 @@ export default function StateSchools() {
                                   )}
 
                                   {/* View Profile button */}
-                                  <div className="mt-4 pt-3 border-t border-gray-100">
+                                  <div className="mt-4 pt-3 max-md:mt-2 max-md:pt-1 border-t border-gray-100">
                                     <Link
                                       to={`/schools/${school.slug}`}
                                       className="inline-flex items-center gap-1 text-sm font-semibold text-gray-700 border border-gray-300 rounded-full px-4 py-1.5 hover:bg-gray-50 transition-colors"
