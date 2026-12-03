@@ -385,7 +385,7 @@ export default function StudyAbroad() {
           </div>
 
           <div className="lg:col-span-5 relative">
-            <div className="ph-hide absolute -bottom-5 -right-5 sm:-bottom-7 sm:-right-7 w-3/4 h-3/4 bg-yellow-400" aria-hidden="true" />
+            <div className="ph-offset absolute -bottom-5 -right-5 sm:-bottom-7 sm:-right-7 w-3/4 h-3/4 bg-yellow-400" aria-hidden="true" />
             <div className="relative w-full aspect-[4/3] max-md:aspect-[16/9]! bg-gray-200 overflow-hidden">
               {HERO_SLIDES.map((s, i) => (
                 <img
@@ -511,21 +511,21 @@ export default function StudyAbroad() {
       <Section tone="white" id="destinations" className="scroll-mt-24">
         <SectionHead title="Destinations" label="8 countries"
           intro="Admissions support for over 400 universities. Open a country for costs, entry requirements, work rights after graduation and its top universities." />
-        <ul className="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10">
+        <ul className="ph-grid2 grid sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10">
           {DESTINATIONS.map(({ slug, code, country, unis, highlight, image }) => (
             <li key={slug}>
               <Link to={`/study-abroad/${slug}`} className="group block">
                 <div className="relative aspect-[4/3] overflow-hidden bg-gray-200">
                   <img src={image.replace('w=800', 'w=640')} alt="" loading="lazy" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
-                  <span className="absolute left-3 top-3 bg-white p-1 leading-none"><FlagImg code={code} w={40} className="h-4" /></span>
+                  <span className="absolute left-3 top-3 max-md:left-1.5! max-md:top-1.5! bg-white p-1 leading-none"><FlagImg code={code} w={40} className="h-4" /></span>
                 </div>
-                <div className="pt-4 flex items-start justify-between gap-3">
-                  <div>
+                <div className="pt-4 max-md:pt-1.5 flex items-start justify-between gap-3">
+                  <div className="max-md:min-w-0">
                     <h3 className="font-display text-[1.45rem] leading-tight text-gray-900 group-hover:underline underline-offset-4 decoration-1">{country}</h3>
-                    <p className="mt-1 text-[15px] text-gray-700">{highlight}</p>
-                    <p className="mt-1 text-[13px] text-gray-500 tabular-nums">{unis} universities</p>
+                    <p className="mt-1 max-md:mt-0 text-[15px] text-gray-700 max-md:line-clamp-1">{highlight}</p>
+                    <p className="mt-1 max-md:mt-0 text-[13px] text-gray-500 max-md:text-gray-600 tabular-nums">{unis} universities</p>
                   </div>
-                  <ArrowUpRight size={18} className="mt-1.5 shrink-0 text-gray-400 group-hover:text-gray-900 transition-colors" aria-hidden="true" />
+                  <ArrowUpRight size={18} className="ph-hide mt-1.5 shrink-0 text-gray-400 group-hover:text-gray-900 transition-colors" aria-hidden="true" />
                 </div>
               </Link>
             </li>
@@ -610,12 +610,12 @@ export default function StudyAbroad() {
       <Section tone="white">
         <SectionHead title="Affiliations" label="Universities and bodies"
           intro="Universities we work with as consulting partners, application partners or affiliated agents." />
-        <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10">
+        <ul className="ph-grid2 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10">
           {AFFILIATIONS.map(({ code, name, type }) => (
-            <li key={name} className="flex items-center gap-4 py-4 border-t border-gray-900/20">
+            <li key={name} className="flex items-center gap-4 py-4 max-md:gap-2 max-md:py-2 border-t border-gray-900/20">
               <FlagImg code={code} w={40} className="h-4 shrink-0" />
               <span className="flex-1 min-w-0">
-                <span className="block text-[16px] font-medium text-gray-900 truncate">{name}</span>
+                <span className="block text-[16px] font-medium text-gray-900 truncate max-md:text-[13px]! max-md:whitespace-normal max-md:line-clamp-2 max-md:leading-[1.25]">{name}</span>
                 <span className="block text-[13px] text-gray-600">{type}</span>
               </span>
             </li>

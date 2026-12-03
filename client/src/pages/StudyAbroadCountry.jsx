@@ -550,7 +550,7 @@ export default function StudyAbroadCountry() {
               Why {data.country} <span className="text-gray-400" aria-hidden="true">/</span>
             </h2>
           </div>
-          <p className="lg:col-span-7 text-[17px] sm:text-[18px] leading-relaxed text-gray-700 max-w-[64ch]">{data.intro}</p>
+          <p className="ph-clamp3 lg:col-span-7 text-[17px] sm:text-[18px] leading-relaxed text-gray-700 max-w-[64ch]">{data.intro}</p>
         </div>
         <RuledList items={data.whyStudyHere} />
       </Section>
@@ -561,15 +561,15 @@ export default function StudyAbroadCountry() {
           intro="Universities our counsellors recommend most often for Nigerian applicants. Fees are per year for international students." />
         <div className="border-t border-gray-900">
           {data.topUniversities.map(({ name, rank, location, type, programs, tuition }) => (
-            <div key={name} className="grid sm:grid-cols-12 gap-x-6 gap-y-2 py-6 border-b border-gray-900/15 items-baseline">
-              <div className="sm:col-span-5">
+            <div key={name} className="grid sm:grid-cols-12 gap-x-6 gap-y-2 py-6 border-b border-gray-900/15 items-baseline max-md:grid-cols-[1fr_auto] max-md:gap-y-0.5 max-md:py-3 max-md:items-end">
+              <div className="sm:col-span-5 max-md:col-span-2">
                 <h3 className="font-display text-[1.45rem] leading-tight text-gray-900">{name}</h3>
                 <p className="mt-1 text-[14px] text-gray-600">{location} · {type}</p>
               </div>
-              <p className="sm:col-span-3 text-[14px] text-gray-700">{programs.slice(0, 3).join(', ')}{programs.length > 3 ? ` +${programs.length - 3}` : ''}</p>
+              <p className="sm:col-span-3 max-md:col-span-2 text-[14px] text-gray-700">{programs.slice(0, 3).join(', ')}{programs.length > 3 ? ` +${programs.length - 3}` : ''}</p>
               <div className="sm:col-span-3 text-[14px]">
                 <span className="block text-gray-900 font-medium tabular-nums">{tuition}</span>
-                <span className="block text-gray-600">{rank}</span>
+                <span className="block text-gray-600 max-md:text-[12px]">{rank}</span>
               </div>
               <div className="sm:col-span-1 sm:text-right">
                 <button type="button" onClick={() => setShowForm(true)} className={`${textLink} text-gray-900`}>Apply</button>

@@ -101,7 +101,7 @@ export default function Footer() {
         </div>
 
         {/* Link columns */}
-        <div className="grid grid-cols-2 md:grid-cols-12 gap-x-6 gap-y-10 py-12 max-md:gap-y-5 max-md:py-6">
+        <div className="ph-footcols grid grid-cols-2 md:grid-cols-12 gap-x-6 gap-y-10 py-12 max-md:gap-y-5 max-md:py-6">
           <div className="col-span-2 md:col-span-3">
             <p className="font-display text-[1.375rem] leading-tight font-semibold">
               Naija <span className="italic font-normal">&amp;</span> Overseas

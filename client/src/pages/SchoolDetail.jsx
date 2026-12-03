@@ -451,7 +451,7 @@ export default function SchoolDetail() {
             </div>
 
             <figure className="lg:col-span-5 relative">
-              <div className="ph-hide absolute -bottom-5 -right-5 sm:-bottom-7 sm:-right-7 w-3/4 h-3/4 bg-yellow-400" aria-hidden="true" />
+              <div className="ph-offset absolute -bottom-5 -right-5 sm:-bottom-7 sm:-right-7 w-3/4 h-3/4 bg-yellow-400" aria-hidden="true" />
               <button type="button" disabled={!photos.length} onClick={() => setGalleryLightboxIdx(0)}
                 className="relative block w-full disabled:cursor-default max-md:opacity-100" aria-label={photos.length ? `Open ${photos.length} photo${photos.length !== 1 ? 's' : ''}` : undefined}>
                 <img src={heroCover.src} alt={heroCover.illustrative ? '' : school.name} width="900" height="675"

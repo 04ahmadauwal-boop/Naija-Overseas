@@ -612,7 +612,7 @@ export default function Home() {
             </div>
 
             <div className="ph-scroll ph-scroll-auto mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[15px] text-gray-700 max-md:flex-nowrap max-md:mt-1">
-              <span className="text-gray-600 shrink-0">Popular:</span>
+              <span className="text-gray-600 max-md:shrink-0">Popular:</span>
               {[
                 ['Lagos', { state: 'Lagos' }],
                 ['Abuja', { state: 'FCT' }],
@@ -621,7 +621,7 @@ export default function Home() {
                 ['Under ₦300k', { minFee: '100000', maxFee: '300000' }],
               ].map(([label, partial]) => (
                 <button key={label} type="button" onClick={() => applyQuick(partial)}
-                  className="min-h-11 shrink-0 whitespace-nowrap underline underline-offset-4 decoration-gray-400 hover:decoration-gray-900 text-gray-900">
+                  className="min-h-11 max-md:shrink-0 max-md:whitespace-nowrap underline underline-offset-4 decoration-gray-400 hover:decoration-gray-900 text-gray-900">
                   {label}
                 </button>
               ))}
@@ -629,8 +629,8 @@ export default function Home() {
           </div>
 
           {/* Image with offset marigold block */}
-          <div className="ph-hide lg:col-span-5 relative">
-            <div className="absolute -bottom-5 -right-5 sm:-bottom-7 sm:-right-7 w-3/4 h-3/4 bg-yellow-400" aria-hidden="true" />
+          <div className="lg:col-span-5 relative">
+            <div className="ph-offset absolute -bottom-5 -right-5 sm:-bottom-7 sm:-right-7 w-3/4 h-3/4 bg-yellow-400" aria-hidden="true" />
             <img
               src={`${HERO_IMG}&w=900`}
               srcSet={`${HERO_IMG}&w=600 600w, ${HERO_IMG}&w=900 900w, ${HERO_IMG}&w=1300 1300w`}
@@ -638,7 +638,7 @@ export default function Home() {
               width="900" height="1080"
               alt="A secondary school student in a yellow uniform reading aloud in a Port Harcourt classroom"
               fetchPriority="high"
-              className="relative w-full aspect-[4/3] lg:aspect-[5/6] object-cover object-[22%_center]"
+              className="ph-media relative w-full aspect-[4/3] lg:aspect-[5/6] object-cover object-[22%_center]"
             />
           </div>
         </div>
@@ -1000,12 +1000,12 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
           <SectionHead title="In their words" label="Parent and student reviews" />
           <figure className="grid lg:grid-cols-12 gap-x-12 mb-16">
-            <blockquote className="lg:col-span-9 border-l-4 border-yellow-400 pl-6 sm:pl-10">
-              <p className="font-display text-[1.75rem] sm:text-[2.4rem] lg:text-[2.9rem] leading-[1.12] tracking-[-0.02em] text-gray-900">
+            <blockquote className="lg:col-span-9 border-l-4 border-yellow-400 pl-6 sm:pl-10 max-md:pl-3!">
+              <p className="ph-quote font-display text-[1.75rem] sm:text-[2.4rem] lg:text-[2.9rem] leading-[1.12] tracking-[-0.02em] text-gray-900">
                 “{TESTIMONIALS[0].text}”
               </p>
             </blockquote>
-            <figcaption className="lg:col-span-3 mt-6 lg:mt-0 lg:self-end pl-6 sm:pl-10 lg:pl-0 text-[15px] text-gray-700">
+            <figcaption className="lg:col-span-3 mt-6 lg:mt-0 lg:self-end pl-6 sm:pl-10 lg:pl-0 max-md:pl-4! text-[15px] text-gray-700">
               <span className="block font-semibold text-gray-900">{TESTIMONIALS[0].name}</span>
               {TESTIMONIALS[0].role}
             </figcaption>
@@ -1071,7 +1071,7 @@ export default function Home() {
               src={b.bgImage || OWNERS_IMG}
               alt={b.bgImage ? '' : 'Secondary school students in blue uniforms during a lesson in Port Harcourt'}
               loading="lazy" width="1100" height="733"
-              className="ph-hide w-full aspect-[3/2] object-cover"
+              className="ph-media w-full aspect-[3/2] object-cover"
             />
             {b.stats?.length > 0 && (
               <dl className={`${bannerPanel} p-7 sm:p-9 grid grid-cols-2 gap-x-8 gap-y-7`}>

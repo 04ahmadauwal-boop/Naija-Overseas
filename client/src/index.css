@@ -1229,7 +1229,7 @@
   input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
 
   /* ── Type scale: editorial sizes collapse into a compact news scale ──── */
-  .text-\[10px\], .text-\[11px\], .text-\[12px\], .text-xs { font-size: 11px; }
+  .text-\[9px\], .text-\[10px\], .text-\[11px\], .text-\[12px\], .text-xs { font-size: 11px; }
   .text-\[13px\] { font-size: 12px; }
   .text-\[14px\], .text-\[14\.5px\], .text-\[15px\], .text-sm { font-size: 13px; }
   .text-\[16px\], .text-\[17px\], .text-\[18px\], .text-\[19px\], .sm\:text-\[19px\], .text-base { font-size: 14px; }
@@ -1295,6 +1295,14 @@
   .ph-hero .ph-hero-label { margin-bottom: 6px; }
   .ph-hero .ph-hero-intro { margin-top: 8px; font-size: 14px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
   .ph-hero form[role="search"] { margin-top: 14px; }
+  /* Hero photos stay on phones, just shorter; the marigold offset tucks inside the page padding */
+  .ph-media { aspect-ratio: 16 / 9 !important; height: auto; }
+  .ph-offset { right: -8px !important; bottom: -8px !important; }
+  .ph-quote { font-size: 16px !important; line-height: 1.4 !important; }
+  /* Footer: the third link column spreads over both columns */
+  .ph-footcols > nav:nth-of-type(3) { grid-column: span 2; }
+  .ph-footcols > nav:nth-of-type(3) ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
+  .ph-footcols > nav:nth-of-type(3) ul > li { margin-top: 0 !important; }
 
   /* "View more →" — a big pill becomes a small text link */
   .ph-more {

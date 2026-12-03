@@ -601,7 +601,7 @@ export default function FindTutoring() {
             <h2 className="font-display font-light text-[2.2rem] sm:text-[2.8rem] leading-[1] tracking-[-0.03em] text-gray-900">
               By subject <span className="text-gray-400" aria-hidden="true">/</span>
             </h2>
-            <ul className="mt-6 grid grid-cols-2 gap-x-8 border-t border-gray-900">
+            <ul className="mt-6 grid grid-cols-2 gap-x-8 max-md:gap-x-3 border-t border-gray-900">
               {BROWSE_SUBJECTS.map(s => (
                 <li key={s} className="border-b border-gray-900/15">
                   <button type="button" onClick={() => browse('subject', s)}
@@ -616,7 +616,7 @@ export default function FindTutoring() {
             <h2 className="font-display font-light text-[2.2rem] sm:text-[2.8rem] leading-[1] tracking-[-0.03em] text-gray-900">
               By level <span className="text-gray-400" aria-hidden="true">/</span>
             </h2>
-            <ul className="mt-6 border-t border-gray-900">
+            <ul className="ph-grid2 mt-6 border-t border-gray-900 max-md:gap-x-3! max-md:gap-y-0!">
               {LEVELS.filter(l => l.value).map(l => (
                 <li key={l.value} className="border-b border-gray-900/15">
                   <button type="button" onClick={() => browse('level', l.value)}

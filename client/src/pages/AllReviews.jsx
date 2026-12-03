@@ -96,7 +96,7 @@ function ReviewCard({ review }) {
       {review.title && (
         <p className="font-bold text-white text-xs sm:text-sm leading-snug">{review.title}</p>
       )}
-      <p className="text-gray-400 text-[11px] sm:text-sm leading-relaxed line-clamp-4">{review.text}</p>
+      <p className="text-gray-400 text-[11px] sm:text-sm leading-relaxed line-clamp-4 max-md:text-[13px]! max-md:line-clamp-3">{review.text}</p>
 
       {/* School + category footer */}
       <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/8">

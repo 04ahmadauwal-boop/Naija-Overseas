@@ -49,10 +49,10 @@ export function RuledList({ items, cols = 3, dark = false }) {
   return (
     <div className={`grid ${grid} gap-x-10 gap-y-10`}>
       {items.map(({ title, desc, meta }) => (
-        <div key={title} className={`pt-4 border-t ${dark ? 'border-white/25' : 'border-gray-900/25'}`}>
+        <div key={title} className={`pt-4 max-md:pt-2.5 border-t ${dark ? 'border-white/25' : 'border-gray-900/25'}`}>
           {meta && <p className={`text-[12px] font-semibold uppercase tracking-[0.14em] mb-2 ${dark ? 'text-white/60' : 'text-gray-600'}`}>{meta}</p>}
           <h3 className={`text-[17px] font-semibold ${dark ? 'text-white' : 'text-gray-900'}`}>{title}</h3>
-          <p className={`mt-2 text-[15px] leading-relaxed ${dark ? 'text-white/75' : 'text-gray-700'}`}>{desc}</p>
+          <p className={`ph-clamp2 mt-2 max-md:mt-1 text-[15px] leading-relaxed ${dark ? 'text-white/75' : 'text-gray-700'}`}>{desc}</p>
         </div>
       ))}
     </div>
@@ -83,13 +83,13 @@ export function Steps({ items }) {
   return (
     <ol className="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10">
       {items.map(({ title, desc, time }, i) => (
-        <li key={title} className="pt-4 border-t border-gray-900">
+        <li key={title} className="pt-4 max-md:pt-2.5 border-t border-gray-900">
           <div className="flex items-baseline justify-between gap-3">
             <span className="font-display font-light text-[2.5rem] leading-none text-gray-900 tabular-nums">{i + 1}</span>
             {time && <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-gray-600">{time}</span>}
           </div>
-          <h3 className="mt-4 text-[17px] font-semibold text-gray-900">{title}</h3>
-          <p className="mt-2 text-[15px] leading-relaxed text-gray-700">{desc}</p>
+          <h3 className="mt-4 max-md:mt-1 text-[17px] font-semibold text-gray-900">{title}</h3>
+          <p className="mt-2 max-md:mt-1 text-[15px] leading-relaxed text-gray-700">{desc}</p>
         </li>
       ))}
     </ol>
@@ -103,10 +103,10 @@ export function Quotes({ items }) {
   return (
     <>
       <figure className="grid lg:grid-cols-12 gap-x-12 mb-16">
-        <blockquote className="lg:col-span-9 border-l-4 border-yellow-400 pl-6 sm:pl-10">
-          <p className="font-display text-[1.6rem] sm:text-[2.2rem] lg:text-[2.6rem] leading-[1.15] tracking-[-0.02em] text-gray-900">“{first.text}”</p>
+        <blockquote className="lg:col-span-9 border-l-4 border-yellow-400 pl-6 sm:pl-10 max-md:pl-3!">
+          <p className="ph-quote font-display text-[1.6rem] sm:text-[2.2rem] lg:text-[2.6rem] leading-[1.15] tracking-[-0.02em] text-gray-900">“{first.text}”</p>
         </blockquote>
-        <figcaption className="lg:col-span-3 mt-6 lg:mt-0 lg:self-end pl-6 sm:pl-10 lg:pl-0 text-[15px] text-gray-700">
+        <figcaption className="lg:col-span-3 mt-6 lg:mt-0 lg:self-end pl-6 sm:pl-10 lg:pl-0 max-md:pl-4! text-[15px] text-gray-700">
           <span className="block font-semibold text-gray-900">{first.name}</span>
           {first.role}
         </figcaption>

@@ -56,9 +56,9 @@ export default function PageHero({ label, title, intro, actions = [], image, ima
         </div>
 
         {hasImage && (
-          <div className="ph-hide lg:col-span-5 relative">
-            <div className="absolute -bottom-5 -right-5 sm:-bottom-7 sm:-right-7 w-3/4 h-3/4 bg-yellow-400" aria-hidden="true" />
-            <img src={image} alt={imageAlt} width="900" height="700" className="relative w-full aspect-[4/3] object-cover" />
+          <div className="lg:col-span-5 relative">
+            <div className="ph-offset absolute -bottom-5 -right-5 sm:-bottom-7 sm:-right-7 w-3/4 h-3/4 bg-yellow-400" aria-hidden="true" />
+            <img src={image} alt={imageAlt} width="900" height="700" className="ph-media relative w-full aspect-[4/3] object-cover" />
           </div>
         )}
       </div>

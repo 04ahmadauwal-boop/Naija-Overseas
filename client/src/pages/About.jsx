@@ -167,10 +167,10 @@ export default function About() {
           intro="Every service is built around one goal: giving West African students a fair shot at a great education." />
         <div className="grid md:grid-cols-3 gap-x-10 gap-y-12">
           {SERVICES.map(({ title, desc, link, label }) => (
-            <div key={title} className="pt-4 border-t border-gray-900 flex flex-col">
+            <div key={title} className="pt-4 max-md:pt-2.5 border-t border-gray-900 flex flex-col">
               <h3 className="font-display text-[1.6rem] leading-tight text-gray-900">{title}</h3>
-              <p className="mt-3 text-[15px] leading-relaxed text-gray-700 flex-1">{desc}</p>
-              <Link to={link} className={`mt-5 ${textLink} text-gray-900 self-start`}>{label}</Link>
+              <p className="ph-clamp2 mt-3 max-md:mt-1 text-[15px] leading-relaxed text-gray-700 flex-1">{desc}</p>
+              <Link to={link} className={`ph-more mt-5 max-md:mt-0 ${textLink} text-gray-900 self-start`}>{label}</Link>
             </div>
           ))}
         </div>
@@ -183,9 +183,9 @@ export default function About() {
             <h2 className="font-display font-light text-[2.4rem] sm:text-[3.1rem] leading-[0.98] tracking-[-0.035em] text-gray-900">
               The team <span className="text-gray-400" aria-hidden="true">/</span>
             </h2>
-            <ul className="mt-8 grid sm:grid-cols-2 gap-x-10">
+            <ul className="ph-grid2 mt-8 grid sm:grid-cols-2 gap-x-10">
               {TEAM.map(({ name, role, note }) => (
-                <li key={name} className="py-4 border-t border-gray-900/25">
+                <li key={name} className="py-4 max-md:py-2.5 border-t border-gray-900/25">
                   <span className="block font-display text-[1.35rem] leading-tight text-gray-900">{name}</span>
                   <span className="block mt-1 text-[15px] text-gray-800">{role}</span>
                   <span className="block text-[13px] text-gray-600">{note}</span>
